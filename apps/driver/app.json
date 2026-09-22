@@ -1,0 +1,50 @@
+{
+  "expo": {
+    "name": "WaterGo Driver",
+    "slug": "watergo-driver",
+    "scheme": "watergodriver",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#0369a1",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.watergo.driver",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "O WaterGo Driver usa sua localização para rastrear entregas em andamento.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "O WaterGo Driver usa sua localização para rastrear entregas em andamento, inclusive em segundo plano durante o deslocamento.",
+        "NSCameraUsageDescription": "O WaterGo Driver usa a câmera para registrar fotos de entrega e ocorrências."
+      }
+    },
+    "android": {
+      "package": "app.watergo.driver",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "CAMERA"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "O WaterGo Driver usa sua localização para rastrear entregas em andamento."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "O WaterGo Driver usa a câmera para registrar fotos de entrega e ocorrências."
+        }
+      ]
+    ],
+    "extra": {
+      "router": {
+        "origin": false
+      }
+    }
+  }
+}

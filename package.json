@@ -1,0 +1,27 @@
+{
+  "name": "watergo",
+  "private": true,
+  "version": "1.0.0",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @watergo/api --filter @watergo/web run dev",
+    "build": "pnpm --filter @watergo/contracts --filter @watergo/config --filter @watergo/validation run typecheck && pnpm --filter @watergo/api --filter @watergo/web run build",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "test:e2e": "pnpm --filter @watergo/api run test:e2e",
+    "seed": "pnpm --filter @watergo/api run seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.13.0",
+    "eslint": "9.13.0",
+    "eslint-plugin-react-hooks": "5.0.0",
+    "eslint-plugin-react-refresh": "0.4.14",
+    "prettier": "3.3.3",
+    "typescript": "5.6.3",
+    "typescript-eslint": "8.11.0"
+  }
+}
