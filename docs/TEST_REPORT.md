@@ -12,7 +12,7 @@ Execução real, nesta máquina/ambiente, na ordem exigida pela revisão automá
 
 Também testados: RBAC cruzado (cliente→admin, motorista→financeiro, fornecedor→recurso de outro fornecedor), acesso sem token, token malformado, payload com campos não permitidos, upload com MIME inválido, rate limit no login, formulário com envio duplo (double-click), responsividade em 1440px e 390px.
 
-### Bugs encontrados e corrigidos (6)
+### Bugs encontrados e corrigidos (7)
 
 1. **Build da API não gerava `dist/main.js`** — o `tsc` expandia `rootDir` para fora de `apps/api/src` ao importar os pacotes internos como TypeScript cru, gerando uma estrutura de saída aninhada. Corrigido dando aos pacotes `contracts`/`config` um build próprio (`dist/` com `.d.ts`), consumido via `node_modules` normalmente.
 2. **Cache incremental do TypeScript corrompia builds** — `incremental: true` na API fazia um `tsc --noEmit` anterior "envenenar" o build seguinte, que passava sem erro mas não emitia nenhum arquivo. Removido `incremental` da API.
@@ -20,6 +20,7 @@ Também testados: RBAC cruzado (cliente→admin, motorista→financeiro, fornece
 4. **Data de entrega exibida um dia antes** — `new Date("2026-10-01").toLocaleDateString()` em fuso negativo (Brasil) mostrava 30/09. Corrigido com formatação em UTC para datas "somente dia".
 5. **Fotos e assinatura não carregavam no navegador** (ícone de imagem quebrada) — o Helmet aplicava `Cross-Origin-Resource-Policy: same-origin` por padrão em `/uploads`, bloqueando o carregamento pelo frontend em outra origem/porta. Corrigido para `cross-origin`.
 6. **Mensagens de validação em inglês** nos formulários de motorista, caminhão, endereço e avaliação (mensagens padrão do Zod sem customização). Corrigido com mensagens em português em todo o pacote `@watergo/validation`.
+7. **Login pela UI real falhava com "E-mail ou senha inválidos" mesmo com credenciais corretas** — sintoma enganoso: a mesma requisição via `curl` direto (sem preflight de CORS) funcionava normalmente. Investigação do console/rede do navegador revelou que o preflight `OPTIONS /api/v1/auth/login` retornava `404` e a requisição real falhava no navegador com `net::ERR_FAILED` **antes mesmo de chegar ao backend** — ou seja, não era um bug de credenciais nem de CORS no código da API. Causa raiz real: o processo da API havia morrido mais cedo na sessão com `EADDRINUSE: address already in use :::3000` (porta 3000 já ocupada por um processo Node completamente alheio ao projeto, de outra aplicação Next.js do usuário nesta mesma máquina), e o navegador continuava acertando esse outro servidor, que corretamente respondia `404` para uma rota que não conhecia. Corrigido migrando a API para a porta `3001` (`PORT`/`API_URL` no `.env`) e atualizando `VITE_API_URL`/`VITE_SOCKET_URL`/`EXPO_PUBLIC_API_URL`/`EXPO_PUBLIC_SOCKET_URL` de acordo. Reproduzido e verificado corrigido via UI real do navegador (login com `admin@watergo.dev` funcionando, preflight `OPTIONS → 204`, `POST → 200`), não apenas via `curl`.
 
 ### Bugs abertos (2, cosméticos, não bloqueantes)
 
