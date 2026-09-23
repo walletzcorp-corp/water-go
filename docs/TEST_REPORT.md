@@ -2,6 +2,38 @@
 
 Execução real, nesta máquina/ambiente, na ordem exigida pela revisão automática do briefing. Nenhum teste foi ignorado ou marcado como `skip` para esconder falha (exceto o teste condicional de login E2E do Playwright, que se auto-pula explicitamente apenas quando não há API+MongoDB no ar, ver seção Playwright).
 
+## QA manual / exploratório
+
+**Ambiente testado:** serviços reais rodando localmente (MongoDB, Redis e RabbitMQ como processos reais, não simulados) + API (NestJS) + Web (Vite) em `http://localhost:5173`, navegador real (Chromium via ferramenta de browser).
+**Data:** 2026-09-23.
+**Perfis testados:** Admin, Cliente, Fornecedor, Motorista (via API real, mesmas regras que o app mobile consome).
+
+**Cenário executado:** operação nova e independente do E2E automatizado — cliente cria endereço e pedido pela UI real → fornecedor cota via API → cliente seleciona a cotação pela UI (seleção atômica) → fornecedor confirma e atribui motorista/caminhão → motorista aceita, desloca (com envio de GPS real), chega, descarrega, envia foto e assinatura → tentativa de pular etapa (`DESCARREGANDO → FINALIZADO`) e de finalizar sem assinatura corretamente rejeitadas com `409` → finalização → comprovante e avaliação. Todo o acompanhamento do lado do cliente (status, mapa em tempo real, comprovante) foi observado **sem nenhum reload manual**, confirmando o pipeline Socket.IO ponta a ponta.
+
+Também testados: RBAC cruzado (cliente→admin, motorista→financeiro, fornecedor→recurso de outro fornecedor), acesso sem token, token malformado, payload com campos não permitidos, upload com MIME inválido, rate limit no login, formulário com envio duplo (double-click), responsividade em 1440px e 390px.
+
+### Bugs encontrados e corrigidos (6)
+
+1. **Build da API não gerava `dist/main.js`** — o `tsc` expandia `rootDir` para fora de `apps/api/src` ao importar os pacotes internos como TypeScript cru, gerando uma estrutura de saída aninhada. Corrigido dando aos pacotes `contracts`/`config` um build próprio (`dist/` com `.d.ts`), consumido via `node_modules` normalmente.
+2. **Cache incremental do TypeScript corrompia builds** — `incremental: true` na API fazia um `tsc --noEmit` anterior "envenenar" o build seguinte, que passava sem erro mas não emitia nenhum arquivo. Removido `incremental` da API.
+3. **Corrida entre builds paralelos dos pacotes** — rodar os builds de `contracts` e `config` em paralelo via `pnpm --filter A --filter B` ocasionalmente gravava a saída compilada dentro de `src/` em vez de `dist/`. Corrigido forçando build sequencial.
+4. **Data de entrega exibida um dia antes** — `new Date("2026-10-01").toLocaleDateString()` em fuso negativo (Brasil) mostrava 30/09. Corrigido com formatação em UTC para datas "somente dia".
+5. **Fotos e assinatura não carregavam no navegador** (ícone de imagem quebrada) — o Helmet aplicava `Cross-Origin-Resource-Policy: same-origin` por padrão em `/uploads`, bloqueando o carregamento pelo frontend em outra origem/porta. Corrigido para `cross-origin`.
+6. **Mensagens de validação em inglês** nos formulários de motorista, caminhão, endereço e avaliação (mensagens padrão do Zod sem customização). Corrigido com mensagens em português em todo o pacote `@watergo/validation`.
+
+### Bugs abertos (2, cosméticos, não bloqueantes)
+
+1. O banner "Cotação selecionada com sucesso!" permanece visível na tela do pedido mesmo após a entrega avançar por outros status — não afeta dado ou funcionalidade, só seria removido com um estado de "mensagens transitórias" mais elaborado.
+2. O painel Admin lista o `fornecedorId` bruto (ObjectId) em vez da razão social na tabela de Entregas — exigiria enriquecer a resposta da API ou uma busca client-side adicional; não crítico para esta versão.
+
+### Regressão
+
+Após cada correção acima, a suíte completa (`lint`, `typecheck`, `test`, `test:e2e`, `build`) foi executada novamente do zero — todas passando (ver seções abaixo). Nenhuma correção introduziu regressão.
+
+### Resultado final do QA manual
+
+Smoke, fluxo completo (cliente/fornecedor/motorista/admin), tempo real, segurança básica, responsividade (1440px/390px) e persistência (dados sobreviveram a múltiplos restarts da API durante a sessão de QA) — todos **PASS** após as correções acima.
+
 ## `pnpm lint`
 
 ```

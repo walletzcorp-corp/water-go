@@ -7,13 +7,14 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "pnpm --parallel --filter @watergo/api --filter @watergo/web run dev",
-    "build": "pnpm --filter @watergo/contracts --filter @watergo/config --filter @watergo/validation run typecheck && pnpm --filter @watergo/api --filter @watergo/web run build",
+    "build:packages": "pnpm --filter @watergo/contracts run build && pnpm --filter @watergo/config run build",
+    "dev": "pnpm run build:packages && pnpm --parallel --filter @watergo/api --filter @watergo/web run dev",
+    "build": "pnpm run build:packages && pnpm --filter @watergo/api --filter @watergo/web run build",
     "lint": "pnpm -r run lint",
-    "typecheck": "pnpm -r run typecheck",
-    "test": "pnpm -r run test",
-    "test:e2e": "pnpm --filter @watergo/api run test:e2e",
-    "seed": "pnpm --filter @watergo/api run seed"
+    "typecheck": "pnpm run build:packages && pnpm -r run typecheck",
+    "test": "pnpm run build:packages && pnpm -r run test",
+    "test:e2e": "pnpm run build:packages && pnpm --filter @watergo/api run test:e2e",
+    "seed": "pnpm run build:packages && pnpm --filter @watergo/api run seed"
   },
   "devDependencies": {
     "@eslint/js": "9.13.0",

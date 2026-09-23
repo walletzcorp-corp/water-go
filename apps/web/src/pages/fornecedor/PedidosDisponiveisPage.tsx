@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { LoadingState, EmptyState, ErrorBanner } from "@/components/Feedback";
 import { apiErrorMessage } from "@/lib/api-client";
 import { useCriarCotacao, usePedidos } from "@/lib/api-hooks";
+import { formatDateOnly } from "@/lib/format";
 
 function CotarForm({ pedidoId, onDone }: { pedidoId: string; onDone: () => void }) {
   const criar = useCriarCotacao(pedidoId);
@@ -82,7 +83,7 @@ export default function PedidosDisponiveisPage() {
                   <tr>
                     <td>{p.tipoAgua}</td>
                     <td>{p.quantidadeLitros}L</td>
-                    <td>{new Date(p.dataEntrega).toLocaleDateString("pt-BR")}</td>
+                    <td>{formatDateOnly(p.dataEntrega)}</td>
                     <td>{p.observacoes ?? "-"}</td>
                     <td>
                       {cotandoId !== p.id && (

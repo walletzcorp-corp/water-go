@@ -112,6 +112,8 @@ a {
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   padding: 20px;
+  /* evita que tabelas largas quebrem o layout em telas estreitas */
+  overflow-x: auto;
 }
 
 .grid {

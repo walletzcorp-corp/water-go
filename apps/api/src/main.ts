@@ -20,7 +20,15 @@ async function bootstrap() {
     mkdirSync(uploadDir, { recursive: true });
   }
 
-  app.use(helmet());
+  app.use(
+    helmet({
+      // As fotos/assinaturas em /uploads são consumidas via <img> pelo
+      // frontend web e pelo app do motorista, sempre em origem diferente
+      // da API. O padrão "same-origin" do Helmet bloquearia o carregamento
+      // dessas imagens no navegador mesmo com CORS habilitado.
+      crossOriginResourcePolicy: { policy: "cross-origin" },
+    }),
+  );
   app.enableCors({
     origin: configService.get("corsOrigins", { infer: true }),
     credentials: true,

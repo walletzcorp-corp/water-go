@@ -2,6 +2,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { LoadingState, EmptyState } from "@/components/Feedback";
 import { StatusBadge } from "@/components/StatusBadge";
 import { usePedidos } from "@/lib/api-hooks";
+import { formatDateOnly } from "@/lib/format";
 
 export default function PedidosAdminPage() {
   const { data: pedidos, isLoading } = usePedidos();
@@ -32,7 +33,7 @@ export default function PedidosAdminPage() {
                     <StatusBadge status={p.status} />
                   </td>
                   <td>{p.valor ? `R$ ${Number(p.valor).toFixed(2)}` : "-"}</td>
-                  <td>{new Date(p.dataEntrega).toLocaleDateString("pt-BR")}</td>
+                  <td>{formatDateOnly(p.dataEntrega)}</td>
                 </tr>
               ))}
             </tbody>

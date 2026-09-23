@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TipoAgua, OcorrenciaTipo, PagamentoMetodo } from "@watergo/contracts";
+import { TipoAgua, OcorrenciaTipo, PagamentoMetodo } from "../../contracts/src";
 
 export const loginSchema = z.object({
   email: z.string().email("E-mail inválido"),
@@ -9,11 +9,11 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 export const enderecoSchema = z.object({
   label: z.string().min(2, "Informe um nome para o endereço"),
-  logradouro: z.string().min(3),
-  numero: z.string().min(1),
+  logradouro: z.string().min(3, "Informe o logradouro"),
+  numero: z.string().min(1, "Informe o número"),
   complemento: z.string().optional(),
-  bairro: z.string().min(2),
-  cidade: z.string().min(2),
+  bairro: z.string().min(2, "Informe o bairro"),
+  cidade: z.string().min(2, "Informe a cidade"),
   estado: z.string().length(2, "UF deve ter 2 letras"),
   cep: z.string().regex(/^\d{5}-?\d{3}$/, "CEP inválido"),
   latitude: z.number().optional(),
@@ -41,18 +41,18 @@ export const cadastroCaminhaoSchema = z.object({
   placa: z
     .string()
     .regex(/^[A-Z]{3}-?\d[A-Z0-9]\d{2}$/i, "Placa inválida"),
-  modelo: z.string().min(2),
-  capacidadeLitros: z.coerce.number().int().positive(),
+  modelo: z.string().min(2, "Informe o modelo do caminhão"),
+  capacidadeLitros: z.coerce.number().int().positive("Capacidade deve ser maior que zero"),
   tiposAgua: z.array(z.nativeEnum(TipoAgua)).min(1, "Selecione ao menos um tipo de água"),
 });
 export type CadastroCaminhaoInput = z.infer<typeof cadastroCaminhaoSchema>;
 
 export const cadastroMotoristaSchema = z.object({
-  nome: z.string().min(3),
-  email: z.string().email(),
-  telefone: z.string().min(8),
-  cnh: z.string().min(5),
-  senha: z.string().min(6),
+  nome: z.string().min(3, "Nome deve ter ao menos 3 caracteres"),
+  email: z.string().email("E-mail inválido"),
+  telefone: z.string().min(8, "Telefone inválido"),
+  cnh: z.string().min(5, "CNH inválida"),
+  senha: z.string().min(6, "Senha deve ter ao menos 6 caracteres"),
 });
 export type CadastroMotoristaInput = z.infer<typeof cadastroMotoristaSchema>;
 
@@ -70,7 +70,7 @@ export const pagamentoSchema = z.object({
 export type PagamentoInput = z.infer<typeof pagamentoSchema>;
 
 export const avaliacaoSchema = z.object({
-  nota: z.coerce.number().int().min(1).max(5),
+  nota: z.coerce.number().int().min(1, "Nota mínima é 1").max(5, "Nota máxima é 5"),
   comentario: z.string().max(500).optional(),
 });
 export type AvaliacaoInput = z.infer<typeof avaliacaoSchema>;

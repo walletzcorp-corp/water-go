@@ -8,6 +8,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { LiveTrackingMap } from "@/components/LiveTrackingMap";
 import { getSocket } from "@/lib/socket";
 import { apiErrorMessage } from "@/lib/api-client";
+import { formatDateOnly } from "@/lib/format";
 import {
   useAvaliacao,
   useAvaliarEntrega,
@@ -78,7 +79,7 @@ export default function PedidoDetalhePage() {
     <div>
       <PageHeader
         title={`Pedido de ${pedido.tipoAgua === "POTAVEL" ? "água potável" : "água para piscina"}`}
-        subtitle={`${pedido.quantidadeLitros}L · Entrega prevista em ${new Date(pedido.dataEntrega).toLocaleDateString("pt-BR")}`}
+        subtitle={`${pedido.quantidadeLitros}L · Entrega prevista em ${formatDateOnly(pedido.dataEntrega)}`}
         action={<StatusBadge status={pedido.status} />}
       />
 

@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { LoadingState, EmptyState } from "@/components/Feedback";
 import { StatusBadge } from "@/components/StatusBadge";
 import { usePedidos } from "@/lib/api-hooks";
+import { formatDateOnly } from "@/lib/format";
 
 const CONCLUIDOS = ["CONCLUIDO", "CANCELADO"];
 
@@ -41,7 +42,7 @@ export default function PedidosPage({ historico = false }: { historico?: boolean
                     <StatusBadge status={p.status} />
                   </td>
                   <td>{p.valor ? `R$ ${Number(p.valor).toFixed(2)}` : "-"}</td>
-                  <td>{new Date(p.dataEntrega).toLocaleDateString("pt-BR")}</td>
+                  <td>{formatDateOnly(p.dataEntrega)}</td>
                   <td>
                     <Link to={`/cliente/pedidos/${p.id}`}>Ver detalhes</Link>
                   </td>

@@ -12,6 +12,13 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(__dirname, "src"),
+      // Os pacotes compartilhados publicam dist/ compilado em CommonJS
+      // (para o apps/api rodar via Node puro). O Rollup nem sempre
+      // consegue estaticamente resolver os reexports desse CJS gerado
+      // pelo TypeScript, então apontamos direto para o código-fonte
+      // TypeScript aqui — o esbuild/Vite processa isso nativamente.
+      "@watergo/contracts": resolve(__dirname, "../../packages/contracts/src"),
+      "@watergo/config": resolve(__dirname, "../../packages/config/src"),
     },
   },
 });

@@ -10,7 +10,6 @@
     "sourceMap": true,
     "outDir": "./dist",
     "baseUrl": "./",
-    "incremental": true,
     "skipLibCheck": true,
     "strict": true,
     "strictNullChecks": true,
@@ -21,12 +20,7 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "moduleResolution": "node",
-    "paths": {
-      "@watergo/contracts": ["../../packages/contracts/src"],
-      "@watergo/contracts/*": ["../../packages/contracts/src/*"],
-      "@watergo/config": ["../../packages/config/src"],
-      "@watergo/config/*": ["../../packages/config/src/*"]
-    }
+    "rootDir": "src"
   },
   "include": ["src/**/*.ts"],
   "exclude": ["node_modules", "dist", "test"]

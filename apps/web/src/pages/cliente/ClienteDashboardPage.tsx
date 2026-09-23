@@ -3,6 +3,7 @@ import { PageHeader, StatCard } from "@/components/PageHeader";
 import { LoadingState, EmptyState } from "@/components/Feedback";
 import { StatusBadge } from "@/components/StatusBadge";
 import { usePedidos } from "@/lib/api-hooks";
+import { formatDateOnly } from "@/lib/format";
 
 export default function ClienteDashboardPage() {
   const { data: pedidos, isLoading } = usePedidos();
@@ -55,7 +56,7 @@ export default function ClienteDashboardPage() {
                   <td>
                     <StatusBadge status={p.status} />
                   </td>
-                  <td>{new Date(p.dataEntrega).toLocaleDateString("pt-BR")}</td>
+                  <td>{formatDateOnly(p.dataEntrega)}</td>
                   <td>
                     <Link to={`/cliente/pedidos/${p.id}`}>Ver detalhes</Link>
                   </td>
