@@ -17,7 +17,7 @@ async function seed() {
     process.exit(1);
   }
 
-  const app = await NestFactory.createApplicationContext(AppModule, { logger: ["error", "warn"] });
+  const app = await NestFactory.createApplicationContext(AppModule, { logger: ["error", "warn", "log"] });
 
   const usersService = app.get(UsersService);
   const clientesService = app.get(ClientesService);
