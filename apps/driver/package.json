@@ -2,7 +2,7 @@
   "name": "@watergo/driver",
   "version": "1.0.0",
   "private": true,
-  "main": "expo-router/entry",
+  "main": "index.js",
   "scripts": {
     "dev": "expo start",
     "android": "expo start --android",
@@ -19,11 +19,15 @@
     }
   },
   "dependencies": {
+    "@babel/runtime": "7.25.0",
+    "@expo/metro-runtime": "~3.2.3",
     "@react-native-async-storage/async-storage": "1.23.1",
     "@tanstack/react-query": "5.59.16",
     "@watergo/config": "workspace:*",
     "@watergo/contracts": "workspace:*",
+    "@watergo/mobile-ui": "workspace:*",
     "@watergo/validation": "workspace:*",
+    "expo-notifications": "~0.28.19",
     "axios": "1.7.7",
     "expo": "~51.0.28",
     "expo-constants": "~16.0.2",

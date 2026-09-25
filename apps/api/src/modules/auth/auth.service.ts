@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { Injectable, Logger, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtService } from "@nestjs/jwt";
 import * as argon2 from "argon2";
@@ -18,8 +18,16 @@ interface RefreshTokenPayload {
   jti: string;
 }
 
+interface ResetPasswordPayload {
+  sub: string;
+  jti: string;
+  purpose: "reset";
+}
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly usersService: UsersService,
     private readonly clientesService: ClientesService,
@@ -111,6 +119,79 @@ export class AuthService {
       acao: "auth.logout",
       entidade: "User",
       entidadeId: userId,
+    });
+  }
+
+  async forgotPassword(email: string): Promise<void> {
+    const user = await this.usersService.findByEmail(email);
+    if (!user) {
+      // não revela se o e-mail existe ou não
+      return;
+    }
+
+    const jwtConfig = this.configService.get("jwt", { infer: true });
+    const jti = nanoid(32);
+    const resetToken = await this.jwtService.signAsync(
+      { sub: user._id.toString(), jti, purpose: "reset" } as ResetPasswordPayload,
+      { secret: jwtConfig.refreshSecret, expiresIn: "30m" },
+    );
+
+    const jtiHash = await argon2.hash(jti);
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+    await this.usersService.setResetPasswordToken(user._id.toString(), jtiHash, expiresAt);
+
+    // Sem provedor de e-mail configurado neste ambiente: o link é registrado
+    // no log do servidor (nunca na resposta da API) em vez de simular envio.
+    this.logger.warn(
+      `Envio de e-mail indisponível (nenhum provedor configurado). Link de redefinição de senha para ${user.email}: watergo://redefinir-senha?token=${resetToken}`,
+    );
+
+    await this.auditService.record({
+      usuarioId: user._id.toString(),
+      acao: "auth.forgot_password",
+      entidade: "User",
+      entidadeId: user._id.toString(),
+    });
+  }
+
+  async resetPassword(token: string, novaSenha: string): Promise<void> {
+    let payload: ResetPasswordPayload;
+    try {
+      payload = await this.jwtService.verifyAsync<ResetPasswordPayload>(token, {
+        secret: this.configService.get("jwt", { infer: true }).refreshSecret,
+      });
+    } catch {
+      throw new UnauthorizedException("Link de redefinição inválido ou expirado");
+    }
+
+    if (payload.purpose !== "reset") {
+      throw new UnauthorizedException("Link de redefinição inválido ou expirado");
+    }
+
+    const user = await this.usersService.findByIdOrNull(payload.sub);
+    if (!user || !user.resetPasswordTokenHash) {
+      throw new UnauthorizedException("Link de redefinição inválido ou expirado");
+    }
+
+    if (user.resetPasswordExpiresAt && user.resetPasswordExpiresAt.getTime() < Date.now()) {
+      throw new UnauthorizedException("Link de redefinição inválido ou expirado");
+    }
+
+    const tokenValido = await argon2.verify(user.resetPasswordTokenHash, payload.jti);
+    if (!tokenValido) {
+      throw new UnauthorizedException("Link de redefinição inválido ou expirado");
+    }
+
+    await this.usersService.updatePassword(user._id.toString(), novaSenha);
+    await this.usersService.setResetPasswordToken(user._id.toString(), null, null);
+    // invalida sessões existentes por segurança
+    await this.usersService.setRefreshToken(user._id.toString(), null, null);
+
+    await this.auditService.record({
+      usuarioId: user._id.toString(),
+      acao: "auth.reset_password",
+      entidade: "User",
+      entidadeId: user._id.toString(),
     });
   }
 

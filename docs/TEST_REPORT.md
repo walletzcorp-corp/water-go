@@ -143,6 +143,23 @@ apps/web    tsc --noEmit && vite build     → OK, gera apps/web/dist (aviso nor
 
 `apps/driver` não tem build local (apps Expo publicam via `eas build`); coberto por `typecheck`+`lint`+`expo-doctor`.
 
+## Camada mobile (apps/mobile + apps/driver evoluído)
+
+**Data:** 2026-09-25. Novo app cliente (`apps/mobile`, "WaterGo") criado; `apps/driver` evoluído (aba Mapa, notificações push, migração para `packages/mobile-ui`).
+
+**Verificado nesta sessão:**
+- `expo-doctor`: 17/17 em ambos os apps.
+- `lint`/`typecheck`/`build` (tsc --noEmit): 0 erros nos dois apps e no novo pacote `@watergo/mobile-ui`.
+- **Bundle real via Metro** (`expo export`, plataformas Android e iOS): ambos os apps compilam e empacotam o grafo de dependências completo sem erros — driver 1543 módulos / 3.59MB, mobile 792 módulos / 1.99MB. Esse passo expôs e permitiu corrigir 3 bugs reais de configuração (ver abaixo), que `tsc`/`lint` sozinhos não detectam.
+- API + Web + Mongo + Redis + RabbitMQ confirmados no ar; login via `curl` funcionando com as credenciais de seed; servidores Expo (`expo start`) respondendo no manifesto (HTTP 200) para os dois apps.
+
+**Bugs encontrados e corrigidos nesta sessão (3, na configuração de bundling mobile — nenhum na lógica de negócio):**
+1. `@babel/runtime` e `@expo/metro-runtime` não eram dependências diretas dos apps — sob pnpm estrito, isso quebra a compilação de JSX e o entry point do Expo Router. Corrigido adicionando-as como dependências diretas (ver `docs/DECISIONS.md`).
+2. Metro não seguia os symlinks de pacotes do workspace pnpm corretamente. Corrigido com `resolver.unstable_enableSymlinks` + `watchFolders` explícito para `packages/` em `metro.config.js` de ambos os apps.
+3. Uma tentativa inicial de habilitar `unstable_enablePackageExports` fazia o `axios` resolver para sua build Node.js (com `require('url')`, incompatível com React Native) em vez da build browser. Revertido — não era necessário para o problema real (symlinks).
+
+**Não verificado nesta sessão (requer dispositivo/emulador real, indisponível neste sandbox):** navegação por toque, câmera, GPS em movimento, assinatura desenhada à mão, recebimento visual de notificação push, e QA visual/responsividade dos dois apps — o ambiente não tem emulador Android/iOS nem dispositivo físico conectado. A validação aqui cobriu tudo que é possível sem hardware: tipos, lint, bundling real (Metro) e integração com a API real. **Recomenda-se ao usuário testar os dois apps via Expo Go antes de considerar esta camada homologada.**
+
 ## Limitações reais de ambiente (não são falhas de código)
 
 - **Docker não está disponível neste ambiente de desenvolvimento** usado para construir o projeto. `docker-compose.yml` foi validado sintaticamente (parse YAML bem-sucedido, serviços `mongo`/`redis`/`rabbitmq` corretos) mas `docker compose up -d` / `docker compose config` não puderam ser executados aqui. Isso não afeta a validade dos testes automatizados, que usam `mongodb-memory-server` (binário real do MongoDB) exatamente para não depender de Docker.

@@ -59,6 +59,9 @@ apiClient.interceptors.response.use(
 
 export function apiErrorMessage(error: unknown, fallback = "Ocorreu um erro. Tente novamente."): string {
   if (axios.isAxiosError(error)) {
+    if (error.code === "ECONNABORTED" || error.message === "Network Error") {
+      return "Não foi possível conectar ao servidor. Verifique sua internet.";
+    }
     const message = (error.response?.data as { message?: string | string[] })?.message;
     if (Array.isArray(message)) return message.join(", ");
     if (typeof message === "string") return message;

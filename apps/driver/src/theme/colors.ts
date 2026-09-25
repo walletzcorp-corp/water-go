@@ -1,16 +1,1 @@
-export const colors = {
-  background: "#f4f7fb",
-  surface: "#ffffff",
-  border: "#e2e8f0",
-  text: "#0f172a",
-  textMuted: "#64748b",
-  primary: "#0369a1",
-  primaryDark: "#075985",
-  primarySoft: "#e0f2fe",
-  success: "#15803d",
-  successSoft: "#dcfce7",
-  danger: "#b91c1c",
-  dangerSoft: "#fee2e2",
-  warning: "#b45309",
-  warningSoft: "#fef3c7",
-};
+export { colors } from "@watergo/mobile-ui";

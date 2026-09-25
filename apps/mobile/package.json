@@ -1,0 +1,55 @@
+{
+  "name": "@watergo/mobile",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "dev": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "build": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint app src",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "echo no-unit-tests",
+    "doctor": "expo-doctor"
+  },
+  "expo": {
+    "install": {
+      "exclude": ["typescript"]
+    }
+  },
+  "dependencies": {
+    "@babel/runtime": "7.25.0",
+    "@expo/metro-runtime": "~3.2.3",
+    "@react-native-async-storage/async-storage": "1.23.1",
+    "@tanstack/react-query": "5.59.16",
+    "@watergo/config": "workspace:*",
+    "@watergo/contracts": "workspace:*",
+    "@watergo/mobile-ui": "workspace:*",
+    "@watergo/validation": "workspace:*",
+    "@react-native-community/datetimepicker": "8.0.1",
+    "axios": "1.7.7",
+    "expo": "~51.0.28",
+    "expo-constants": "~16.0.2",
+    "expo-linking": "~6.3.1",
+    "expo-location": "~17.0.1",
+    "expo-notifications": "~0.28.19",
+    "expo-router": "~3.5.23",
+    "expo-secure-store": "~13.0.2",
+    "expo-status-bar": "~1.12.1",
+    "react": "18.2.0",
+    "react-native": "0.74.5",
+    "react-native-safe-area-context": "4.10.5",
+    "react-native-screens": "3.31.1",
+    "react-native-webview": "13.8.6",
+    "socket.io-client": "4.8.0",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@babel/core": "7.25.2",
+    "@types/react": "18.2.79",
+    "@types/node": "22.7.5",
+    "babel-preset-expo": "~11.0.15",
+    "typescript": "5.6.3"
+  }
+}

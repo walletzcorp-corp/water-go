@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "build:packages": "pnpm --filter @watergo/contracts run build && pnpm --filter @watergo/config run build",
+    "build:packages": "pnpm --filter @watergo/contracts run build && pnpm --filter @watergo/config run build && pnpm --filter @watergo/mobile-ui run build",
     "dev": "pnpm run build:packages && pnpm --parallel --filter @watergo/api --filter @watergo/web run dev",
     "build": "pnpm run build:packages && pnpm --filter @watergo/api --filter @watergo/web run build",
     "lint": "pnpm -r run lint",

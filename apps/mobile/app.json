@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "WaterGo",
+    "slug": "watergo",
+    "scheme": "watergo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#0369a1",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.watergo.cliente",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "O WaterGo usa sua localização para preencher o endereço de entrega automaticamente."
+      }
+    },
+    "android": {
+      "package": "app.watergo.cliente",
+      "permissions": ["ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O WaterGo usa sua localização para preencher o endereço de entrega automaticamente."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0369a1"
+        }
+      ]
+    ],
+    "extra": {
+      "router": {
+        "origin": false
+      }
+    }
+  }
+}

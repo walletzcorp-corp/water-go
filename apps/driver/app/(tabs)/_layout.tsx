@@ -48,6 +48,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="mapa"
+        options={{
+          title: "Mapa",
+          tabBarIcon: ({ focused }) => <TabIcon label="🗺️" focused={focused} />,
+        }}
+      />
+      <Tabs.Screen
         name="historico"
         options={{
           title: "Histórico",

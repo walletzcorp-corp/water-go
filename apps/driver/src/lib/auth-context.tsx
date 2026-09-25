@@ -3,6 +3,7 @@ import { Role } from "@watergo/contracts";
 import { apiClient } from "./api-client";
 import { tokenStore } from "./token-store";
 import { connectSocket, disconnectSocket } from "./socket";
+import { registerForPushNotifications } from "./notifications";
 
 export interface DriverUser {
   id: string;
@@ -42,7 +43,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loadMe()
       .then((loaded) => {
         setUser(loaded);
-        if (loaded) connectSocket();
+        if (loaded) {
+          connectSocket();
+          registerForPushNotifications();
+        }
       })
       .finally(() => setLoading(false));
   }, []);
@@ -60,6 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setUser(me);
     await connectSocket();
+    registerForPushNotifications();
   }
 
   async function logout(): Promise<void> {

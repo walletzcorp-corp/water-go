@@ -59,6 +59,18 @@ export class UsersService {
     await this.userModel.updateOne({ _id: userId }, { deviceToken });
   }
 
+  async setResetPasswordToken(userId: string, hash: string | null, expiresAt: Date | null): Promise<void> {
+    await this.userModel.updateOne(
+      { _id: userId },
+      { resetPasswordTokenHash: hash, resetPasswordExpiresAt: expiresAt },
+    );
+  }
+
+  async updatePassword(userId: string, novaSenha: string): Promise<void> {
+    const passwordHash = await argon2.hash(novaSenha);
+    await this.userModel.updateOne({ _id: userId }, { passwordHash });
+  }
+
   async setStatus(userId: string, status: ContaStatus): Promise<UserDocument> {
     const user = await this.userModel.findByIdAndUpdate(userId, { status }, { new: true });
     if (!user) {

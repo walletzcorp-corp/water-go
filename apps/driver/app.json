@@ -39,6 +39,12 @@
         {
           "cameraPermission": "O WaterGo Driver usa a câmera para registrar fotos de entrega e ocorrências."
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0369a1"
+        }
       ]
     ],
     "extra": {

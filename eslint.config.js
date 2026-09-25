@@ -26,7 +26,7 @@ module.exports = tseslint.config(
     },
   },
   {
-    files: ["apps/web/**/*.{ts,tsx}", "apps/driver/**/*.{ts,tsx}"],
+    files: ["apps/web/**/*.{ts,tsx}", "apps/driver/**/*.{ts,tsx}", "apps/mobile/**/*.{ts,tsx}", "packages/mobile-ui/**/*.{ts,tsx}"],
     plugins: {
       "react-hooks": reactHooks,
       "react-refresh": reactRefresh,

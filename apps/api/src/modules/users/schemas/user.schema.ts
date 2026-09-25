@@ -32,6 +32,12 @@ export class User {
 
   @Prop({ type: String, default: null })
   deviceToken!: string | null;
+
+  @Prop({ type: String, default: null })
+  resetPasswordTokenHash!: string | null;
+
+  @Prop({ type: Date, default: null })
+  resetPasswordExpiresAt!: Date | null;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
