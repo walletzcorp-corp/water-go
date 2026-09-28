@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
+import { SocketEvent } from "@watergo/contracts";
 import {
   Card,
   EmptyState,
@@ -11,9 +13,10 @@ import {
   PEDIDO_STATUS_LABELS,
   PEDIDO_STATUS_TONES,
 } from "@watergo/mobile-ui";
-import { usePedidos } from "@/lib/api-hooks";
+import { useEntregaPorPedido, useEta, usePedidos, useResumoEntrega } from "@/lib/api-hooks";
 import { useAuth } from "@/lib/auth-context";
 import { formatDateOnly } from "@/lib/format";
+import { getSocket } from "@/lib/socket";
 
 export default function HomeScreen() {
   const { user } = useAuth();
@@ -23,6 +26,7 @@ export default function HomeScreen() {
   const emAndamento =
     pedidos?.filter((p: any) => ["COTACAO_SELECIONADA", "CONFIRMADO", "EM_ENTREGA"].includes(p.status)).length ?? 0;
   const concluidos = pedidos?.filter((p: any) => p.status === "CONCLUIDO").length ?? 0;
+  const pedidoEmEntrega = pedidos?.find((p: any) => p.status === "EM_ENTREGA");
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ padding: 16 }}>
@@ -32,6 +36,8 @@ export default function HomeScreen() {
       <View style={{ marginTop: 20 }}>
         <PrimaryButton label="+ Nova solicitação" onPress={() => router.push("/pedido/novo")} />
       </View>
+
+      {pedidoEmEntrega && <PedidoACaminhoCard pedidoId={pedidoEmEntrega.id} />}
 
       <View style={styles.statsRow}>
         <StatBox label="Aguardando cotação" value={abertos} />
@@ -72,6 +78,52 @@ export default function HomeScreen() {
   );
 }
 
+function PedidoACaminhoCard({ pedidoId }: { pedidoId: string }) {
+  const { data: entrega } = useEntregaPorPedido(pedidoId);
+  const emDeslocamento = entrega?.status === "EM_DESLOCAMENTO";
+  const { data: resumo } = useResumoEntrega(entrega?.id, emDeslocamento);
+  const [driverId, setDriverId] = useState<string | undefined>(undefined);
+  const { data: eta } = useEta(driverId, Boolean(driverId) && emDeslocamento);
+
+  useEffect(() => {
+    if (!emDeslocamento || !entrega?.id) return;
+    const socket = getSocket();
+    if (!socket.connected) socket.connect();
+    socket.emit("entrega.subscribe", entrega.id);
+
+    function onLocation(payload: any) {
+      if (payload.entregaId === entrega.id && payload.motoristaId) {
+        setDriverId(payload.motoristaId);
+      }
+    }
+    socket.on(SocketEvent.MOTORISTA_LOCATION, onLocation);
+    return () => {
+      socket.off(SocketEvent.MOTORISTA_LOCATION, onLocation);
+    };
+  }, [emDeslocamento, entrega?.id]);
+
+  if (!emDeslocamento) return null;
+
+  return (
+    <Pressable onPress={() => router.push(`/pedido/${pedidoId}`)}>
+      <Card style={{ marginTop: 16, borderColor: colors.primary, borderWidth: 1.5 }}>
+        <Text style={styles.aCaminhoTitle}>🚚 Seu pedido está a caminho</Text>
+        {resumo && (
+          <Text style={styles.aCaminhoSub}>
+            {resumo.motorista.nome} · {resumo.caminhao.placa}
+          </Text>
+        )}
+        {eta && (
+          <Text style={styles.aCaminhoSub}>
+            Chegada em ~{Math.max(1, Math.round(eta.durationSeconds / 60))} min
+          </Text>
+        )}
+        {!resumo && <Text style={styles.aCaminhoSub}>Carregando detalhes...</Text>}
+      </Card>
+    </Pressable>
+  );
+}
+
 function StatBox({ label, value }: { label: string; value: number }) {
   return (
     <View style={styles.statBox}>
@@ -99,4 +151,6 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 11, color: colors.textMuted, textAlign: "center", marginTop: 4 },
   pedidoTitle: { fontWeight: "700", fontSize: 14, color: colors.text },
   pedidoSub: { color: colors.textMuted, fontSize: 12, marginTop: 4 },
+  aCaminhoTitle: { fontWeight: "800", fontSize: 14, color: colors.text },
+  aCaminhoSub: { color: colors.textMuted, fontSize: 12, marginTop: 4 },
 });

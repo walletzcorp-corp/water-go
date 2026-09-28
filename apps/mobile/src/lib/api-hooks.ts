@@ -114,6 +114,24 @@ export function useUltimaPosicao(entregaId: string | undefined, habilitado: bool
   });
 }
 
+export function useResumoEntrega(entregaId: string | undefined, habilitado: boolean) {
+  return useQuery({
+    queryKey: ["entrega-resumo", entregaId],
+    queryFn: async () => (await apiClient.get(`/entregas/${entregaId}/resumo`)).data,
+    enabled: Boolean(entregaId) && habilitado,
+  });
+}
+
+export function useEta(driverId: string | undefined, habilitado: boolean) {
+  return useQuery({
+    queryKey: ["tracking-eta", driverId],
+    queryFn: async () => (await apiClient.get(`/tracking/drivers/${driverId}/eta`)).data,
+    enabled: Boolean(driverId) && habilitado,
+    refetchInterval: 15000,
+    retry: false,
+  });
+}
+
 // ---------- Comprovante / avaliação ----------
 export function useComprovante(entregaId: string | undefined, enabled: boolean) {
   return useQuery({

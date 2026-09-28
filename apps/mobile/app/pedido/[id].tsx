@@ -30,7 +30,9 @@ import {
   useCotacoes,
   useEnderecoEntrega,
   useEntregaPorPedido,
+  useEta,
   usePedido,
+  useResumoEntrega,
   useSelecionarCotacao,
   useUltimaPosicao,
 } from "@/lib/api-hooks";
@@ -206,11 +208,18 @@ export default function PedidoDetalheScreen() {
 function MapaAcompanhamento({ entregaId }: { entregaId: string }) {
   const { data: enderecoEntrega } = useEnderecoEntrega(entregaId);
   const { data: ultimaPosicao } = useUltimaPosicao(entregaId, true);
+  const { data: resumo } = useResumoEntrega(entregaId, true);
   const [position, setPosition] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [driverId, setDriverId] = useState<string | undefined>(undefined);
+
+  const { data: eta } = useEta(driverId, Boolean(driverId));
 
   useEffect(() => {
     if (ultimaPosicao?.latitude != null && ultimaPosicao?.longitude != null) {
       setPosition({ latitude: ultimaPosicao.latitude, longitude: ultimaPosicao.longitude });
+    }
+    if (ultimaPosicao?.motoristaId) {
+      setDriverId(ultimaPosicao.motoristaId);
     }
   }, [ultimaPosicao]);
 
@@ -222,6 +231,7 @@ function MapaAcompanhamento({ entregaId }: { entregaId: string }) {
     function onLocation(payload: any) {
       if (payload.entregaId === entregaId) {
         setPosition({ latitude: payload.latitude, longitude: payload.longitude });
+        if (payload.motoristaId) setDriverId(payload.motoristaId);
       }
     }
     socket.on(SocketEvent.MOTORISTA_LOCATION, onLocation);
@@ -240,6 +250,18 @@ function MapaAcompanhamento({ entregaId }: { entregaId: string }) {
 
   return (
     <View style={{ marginTop: 8 }}>
+      {resumo && (
+        <View style={{ marginBottom: 8 }}>
+          <InfoLine label="Motorista" value={resumo.motorista.nome} />
+          <InfoLine label="Veículo" value={`${resumo.caminhao.placa} (${resumo.caminhao.modelo})`} />
+          {eta && (
+            <InfoLine
+              label="Chegada estimada"
+              value={`${formatDuration(eta.durationSeconds)} · ${formatDistance(eta.distanceMeters)}`}
+            />
+          )}
+        </View>
+      )}
       <LeafletMap
         markers={[{ id: "motorista", latitude: position.latitude, longitude: position.longitude, label: "Caminhão a caminho" }]}
         height={240}
@@ -251,6 +273,20 @@ function MapaAcompanhamento({ entregaId }: { entregaId: string }) {
       )}
     </View>
   );
+}
+
+function formatDuration(seconds: number): string {
+  const minutos = Math.round(seconds / 60);
+  if (minutos < 1) return "menos de 1 min";
+  if (minutos < 60) return `~${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return `~${horas}h${resto > 0 ? ` ${resto}min` : ""}`;
+}
+
+function formatDistance(meters: number): string {
+  if (meters < 1000) return `${Math.round(meters)} m`;
+  return `${(meters / 1000).toFixed(1)} km`;
 }
 
 function ComprovanteEAvaliacao({ entregaId }: { entregaId: string }) {
