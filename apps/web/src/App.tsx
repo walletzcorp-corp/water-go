@@ -30,7 +30,7 @@ import MotoristasAdminPage from "@/pages/admin/MotoristasAdminPage";
 import CaminhoesAdminPage from "@/pages/admin/CaminhoesAdminPage";
 import PedidosAdminPage from "@/pages/admin/PedidosAdminPage";
 import EntregasAdminPage from "@/pages/admin/EntregasAdminPage";
-import AdminMapaPage from "@/pages/admin/AdminMapaPage";
+import CentralOperacoesPage from "@/pages/admin/CentralOperacoesPage";
 import FinanceiroAdminPage from "@/pages/admin/FinanceiroAdminPage";
 import AvaliacoesAdminPage from "@/pages/admin/AvaliacoesAdminPage";
 import LogsPage from "@/pages/admin/LogsPage";
@@ -65,7 +65,7 @@ const adminNav = [
   { to: "/admin/caminhoes", label: "Caminhões" },
   { to: "/admin/pedidos", label: "Pedidos" },
   { to: "/admin/entregas", label: "Entregas" },
-  { to: "/admin/mapa", label: "Mapa" },
+  { to: "/admin/operacoes", label: "Central de Operações" },
   { to: "/admin/financeiro", label: "Financeiro" },
   { to: "/admin/avaliacoes", label: "Avaliações" },
   { to: "/admin/logs", label: "Logs/Auditoria" },
@@ -123,7 +123,7 @@ export default function App() {
           <Route path="/admin/caminhoes" element={<CaminhoesAdminPage />} />
           <Route path="/admin/pedidos" element={<PedidosAdminPage />} />
           <Route path="/admin/entregas" element={<EntregasAdminPage />} />
-          <Route path="/admin/mapa" element={<AdminMapaPage />} />
+          <Route path="/admin/operacoes" element={<CentralOperacoesPage />} />
           <Route path="/admin/financeiro" element={<FinanceiroAdminPage />} />
           <Route path="/admin/avaliacoes" element={<AvaliacoesAdminPage />} />
           <Route path="/admin/logs" element={<LogsPage />} />

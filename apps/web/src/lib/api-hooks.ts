@@ -333,3 +333,15 @@ export function useClientes() {
     queryFn: async () => (await apiClient.get("/clientes")).data,
   });
 }
+
+// ---------- Tracking / Central de Operações ----------
+// Snapshot inicial via REST; atualização em tempo real via Socket.IO
+// (driver.location.updated) — o refetchInterval aqui é só uma rede de
+// segurança caso o socket perca algum evento, não a fonte principal.
+export function useTrackingDrivers() {
+  return useQuery({
+    queryKey: ["tracking", "drivers"],
+    queryFn: async () => (await apiClient.get("/tracking/drivers")).data,
+    refetchInterval: 30000,
+  });
+}
