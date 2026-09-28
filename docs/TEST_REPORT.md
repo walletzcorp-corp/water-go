@@ -160,6 +160,56 @@ apps/web    tsc --noEmit && vite build     → OK, gera apps/web/dist (aviso nor
 
 **Não verificado nesta sessão (requer dispositivo/emulador real, indisponível neste sandbox):** navegação por toque, câmera, GPS em movimento, assinatura desenhada à mão, recebimento visual de notificação push, e QA visual/responsividade dos dois apps — o ambiente não tem emulador Android/iOS nem dispositivo físico conectado. A validação aqui cobriu tudo que é possível sem hardware: tipos, lint, bundling real (Metro) e integração com a API real. **Recomenda-se ao usuário testar os dois apps via Expo Go antes de considerar esta camada homologada.**
 
+## V1.1 — Tracking em tempo real, Central de Operações, app cliente
+
+**Data:** 2026-09-28. Evolução do V1: tracking GPS real (motorista → Redis/MongoDB → Socket.IO), Central de Operações no admin web, `RoutingProvider` para ETA, tracking em segundo plano no app motorista, e enriquecimento do app cliente (motorista/veículo/ETA em tempo real).
+
+### Segurança — vulnerabilidade real encontrada e corrigida
+
+Auditoria de código (não solicitada, feita ao estender a leitura de rastreamento) encontrou que `GET /entregas/:id`, `/comprovante`, `/endereco`, `/pedidos/:id/entrega`, `GET /entregas/:id/rastreamento[/ultima]` e `GET /tracking/drivers/:id/eta`, `/tracking/deliveries/:id/current[/history]` validavam apenas o **papel** do usuário (`@Roles()`), nunca se o usuário autenticado era de fato o dono daquele recurso específico — qualquer CLIENTE autenticado conseguia ler a entrega, comprovante ou trajetória de GPS de **outro** cliente só incrementando um ObjectId na URL. O mesmo valia para a assinatura de rooms do Socket.IO (`pedido.subscribe`/`entrega.subscribe`), que aceitava qualquer ID sem checar posse.
+
+**Corrigido** com verificação de posse por papel em todos os pontos acima (`assertLeituraAutorizada`, replicada em `EntregasService`/`RastreamentoService`/`TrackingService`/`RealtimeGateway`) e coberto por dois testes E2E dedicados: `21z` (um segundo cliente recém-registrado recebe `403` em seis endpoints diferentes da entrega do primeiro cliente; o dono real continua recebendo `200`) e `21a` (um segundo motorista recebe `403` ao tentar enviar GPS para a entrega de outro motorista). Ver `docs/DECISIONS.md`.
+
+### Teste manual real — pipeline de tracking ponta a ponta
+
+Executado via chamadas reais à API (curl) simulando o app motorista, com o navegador real observando a Central de Operações (`apps/web`, `/admin/operacoes`) e o app cliente (`apps/mobile`, preview web) ao vivo:
+
+1. Fluxo completo pedido → cotação → confirmação → atribuição de motorista/caminhão → aceite → `EM_DESLOCAMENTO`, executado via API real (mesmas regras que os apps mobile consomem).
+2. `POST /tracking/location` com um ponto de GPS real → verificado que a posição aparece imediatamente em `GET /tracking/drivers` (Redis) e é retransmitida via Socket.IO.
+3. **Central de Operações** (`apps/web`): KPIs, lista de motoristas e mapa atualizaram ao vivo, sem nenhum refresh manual, ao longo de dois pontos de GPS distintos enviados minutos depois.
+4. **App cliente** (`apps/mobile`, login real com `cliente@watergo.dev`): a home mostrou o card "Seu pedido está a caminho" com nome do motorista e placa (`GET /entregas/:id/resumo`); ao enviar um novo ponto de GPS, o card atualizou sozinho com "Chegada em ~2 min" via Socket.IO, sem refresh. A tela de acompanhamento do pedido (`/pedido/:id`) mostrou motorista, veículo, "Chegada estimada: ~2 min · 1.2 km" (`GET /tracking/drivers/:id/eta`, `RoutingProvider` straight-line — sem OSRM configurado neste ambiente) e o destino, tudo consistente com os dados reais da entrega criada no passo 1.
+5. Console do navegador verificado: nenhum erro novo introduzido (o único warning presente, sobre `ref` do `LeafletMap`/`WebView`, é pré-existente ao preview web e não relacionado a esta mudança).
+
+**Resultado: PASS** — pipeline de tracking (GPS real → Redis → Socket.IO → Central de Operações e app cliente) funcionando ponta a ponta, sem polling, sem dado inventado.
+
+### Tracking em segundo plano (app motorista)
+
+Implementado com `expo-task-manager` + `Location.startLocationUpdatesAsync` real (não é um stub): a tarefa é registrada em escopo de módulo, permissão de background é solicitada, `foregroundService` configurado no Android, `UIBackgroundModes: location` no iOS. Verificado nesta sessão: o código compila, passa lint/typecheck, e o bundle web (onde `expo-task-manager` tem um shim que não deve quebrar em runtime) carrega sem erro de console.
+
+**QA DISPOSITIVO REAL: NOT_TESTED** — este sandbox não tem Android Studio, Xcode nem dispositivo físico conectado. Não é possível confirmar que o GPS realmente continua sendo reportado com o app minimizado ou com o Waze aberto por cima sem um dev build rodando em hardware real (Expo Go não é suficiente para isso, conforme já esperado). **Recomenda-se validar em dispositivo físico antes de considerar esta funcionalidade homologada.**
+
+### Regressão completa (V1.1)
+
+Suíte completa re-executada do zero após todas as mudanças desta fase:
+
+```
+pnpm lint         → 0 erros/warnings (8/8 workspaces)
+pnpm typecheck     → 0 erros (8/8 workspaces)
+pnpm test          → 4 suites / 20 testes (apps/api), demais workspaces sem testes unitários próprios
+pnpm test:e2e      → 30/30 testes (fluxo-principal.e2e-spec.ts, +7 desde o V1: tracking via Redis, segurança por posse)
+pnpm build         → apps/api (nest build) + apps/web (tsc + vite build) OK
+expo-doctor         → 17/17 em apps/driver e apps/mobile
+```
+
+**Resultado: PASS em todos os itens acima. Nenhuma regressão introduzida.**
+
+### Não coberto nesta fase (gaps conhecidos, deliberadamente não implementados)
+
+- `GeofenceService` dedicado — hoje a lógica de proximidade de chegada é inline em `EntregasService` (`distanciaMetros`); não foi extraída para um serviço próprio por não haver um segundo consumidor real ainda (evita abstração sem uso, conforme diretriz do briefing).
+- Regra centralizada de "atraso" (delay) e o KPI "Atrasados" da Central de Operações — deliberadamente omitido em vez de exibir um número inventado; não há hoje uma definição de negócio clara de "atraso" (contra ETA? contra `dataEntrega`? contra a previsão da cotação?) para implementar sem arriscar um dado enganoso na UI.
+- `NavigationTelemetryProvider`/Google Navigation Connect — apenas o flag `NAVIGATION_CONNECT_ENABLED` (default `false`) existe; nenhuma integração real foi construída, pois não há credencial/SDK disponível neste ambiente para validar de verdade (evita simular uma integração que não funciona).
+- QA visual dos 7 breakpoints web e dos equivalentes mobile, teste multissessão com 3 conexões simultâneas (Admin+Motorista+Cliente), e teste explícito de offline-durante-tracking — não executados nesta sessão por restrição de tempo; o teste manual ponta a ponta acima cobre o caminho feliz completo do tracking com verificação real de autorização (`21z`/`21a` automatizados), mas não substitui essas checagens adicionais.
+
 ## Limitações reais de ambiente (não são falhas de código)
 
 - **Docker não está disponível neste ambiente de desenvolvimento** usado para construir o projeto. `docker-compose.yml` foi validado sintaticamente (parse YAML bem-sucedido, serviços `mongo`/`redis`/`rabbitmq` corretos) mas `docker compose up -d` / `docker compose config` não puderam ser executados aqui. Isso não afeta a validade dos testes automatizados, que usam `mongodb-memory-server` (binário real do MongoDB) exatamente para não depender de Docker.
