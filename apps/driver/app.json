@@ -13,7 +13,8 @@
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "O WaterGo Driver usa sua localização para rastrear entregas em andamento.",
         "NSLocationAlwaysAndWhenInUseUsageDescription": "O WaterGo Driver usa sua localização para rastrear entregas em andamento, inclusive em segundo plano durante o deslocamento.",
-        "NSCameraUsageDescription": "O WaterGo Driver usa a câmera para registrar fotos de entrega e ocorrências."
+        "NSCameraUsageDescription": "O WaterGo Driver usa a câmera para registrar fotos de entrega e ocorrências.",
+        "UIBackgroundModes": ["location"]
       }
     },
     "android": {
@@ -22,6 +23,8 @@
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION",
         "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
         "CAMERA"
       ]
     },
@@ -31,7 +34,10 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "O WaterGo Driver usa sua localização para rastrear entregas em andamento."
+          "locationAlwaysAndWhenInUsePermission": "O WaterGo Driver usa sua localização para rastrear entregas em andamento.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
         }
       ],
       [

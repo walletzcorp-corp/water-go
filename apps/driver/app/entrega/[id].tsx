@@ -28,7 +28,7 @@ export default function EntregaDetalheScreen() {
   const [error, setError] = useState<string | null>(null);
   const [checklistCarregado, setChecklistCarregado] = useState(false);
 
-  useLocationTracking(id, entrega?.status === EntregaStatus.EM_DESLOCAMENTO);
+  const tracking = useLocationTracking(id, entrega?.status === EntregaStatus.EM_DESLOCAMENTO);
 
   if (isLoading || !entrega) {
     return (
@@ -143,6 +143,47 @@ export default function EntregaDetalheScreen() {
         {entrega.status === EntregaStatus.EM_DESLOCAMENTO && (
           <Card>
             <SectionTitle>Em deslocamento</SectionTitle>
+
+            <View style={{ flexDirection: "row", gap: 16, marginBottom: 12 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor: tracking.permission === "granted" ? colors.success : colors.danger,
+                  }}
+                />
+                <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text }}>
+                  GPS {tracking.permission === "granted" ? "ATIVO" : "INATIVO"}
+                </Text>
+              </View>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <View
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: 4,
+                    backgroundColor:
+                      tracking.syncState === "online"
+                        ? colors.success
+                        : tracking.syncState === "queued"
+                          ? colors.warning
+                          : colors.danger,
+                  }}
+                />
+                <Text style={{ fontSize: 12, fontWeight: "700", color: colors.text }}>
+                  {tracking.syncState === "online"
+                    ? "Sincronização ONLINE"
+                    : tracking.syncState === "queued"
+                      ? `${tracking.queueSize} ponto(s) na fila`
+                      : "Sincronização OFFLINE"}
+                </Text>
+              </View>
+            </View>
+
+            {tracking.errorMsg && <ErrorBanner message={tracking.errorMsg} />}
+
             <Text style={{ color: colors.textMuted, marginBottom: 12 }}>
               Sua localização está sendo compartilhada em tempo real com o cliente.
             </Text>
