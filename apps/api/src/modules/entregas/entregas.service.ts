@@ -4,8 +4,10 @@ import { Model } from "mongoose";
 import {
   CaminhaoStatus,
   EntregaStatus,
+  JwtPayload,
   NotificacaoTipo,
   PedidoStatus,
+  Role,
   SocketEvent,
   roomEntrega,
   roomPedido,
@@ -142,6 +144,39 @@ export class EntregasService {
       throw new ForbiddenException("Entrega não pertence a este motorista");
     }
     return entrega;
+  }
+
+  /**
+   * Autorização de LEITURA de uma entrega: nunca confia apenas no ID vindo
+   * da URL — verifica que o usuário autenticado realmente tem relação com
+   * a entrega (cliente dono do pedido, motorista designado, fornecedor da
+   * própria empresa). ADMIN sempre pode. Mesma exigência já aplicada às
+   * salas de Socket.IO em RealtimeGateway.
+   */
+  async assertLeituraAutorizada(entrega: EntregaDocument, actor: JwtPayload): Promise<void> {
+    if (actor.role === Role.ADMIN) return;
+
+    if (actor.role === Role.FORNECEDOR) {
+      if (actor.fornecedorId === entrega.fornecedorId) return;
+      throw new ForbiddenException("Entrega não pertence à sua empresa");
+    }
+
+    if (actor.role === Role.MOTORISTA) {
+      const motorista = await this.motoristasService.findByUserId(actor.sub);
+      if (motorista._id.toString() === entrega.motoristaId) return;
+      throw new ForbiddenException("Entrega não pertence a este motorista");
+    }
+
+    if (actor.role === Role.CLIENTE) {
+      const [pedido, cliente] = await Promise.all([
+        this.pedidosService.findById(entrega.pedidoId),
+        this.clientesService.findByUserId(actor.sub),
+      ]);
+      if (cliente._id.toString() === pedido.clienteId) return;
+      throw new ForbiddenException("Entrega não pertence a este cliente");
+    }
+
+    throw new ForbiddenException("Sem permissão para acessar esta entrega");
   }
 
   /**

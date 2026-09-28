@@ -32,13 +32,15 @@ export class RastreamentoController {
 
   @Get()
   @Roles(Role.CLIENTE, Role.FORNECEDOR, Role.MOTORISTA, Role.ADMIN)
-  list(@Param("entregaId") entregaId: string) {
+  async list(@Param("entregaId") entregaId: string, @CurrentUser() actor: JwtPayload) {
+    await this.rastreamentoService.assertLeituraAutorizada(entregaId, actor);
     return this.rastreamentoService.listByEntrega(entregaId);
   }
 
   @Get("ultima")
   @Roles(Role.CLIENTE, Role.FORNECEDOR, Role.MOTORISTA, Role.ADMIN)
-  ultima(@Param("entregaId") entregaId: string) {
+  async ultima(@Param("entregaId") entregaId: string, @CurrentUser() actor: JwtPayload) {
+    await this.rastreamentoService.assertLeituraAutorizada(entregaId, actor);
     return this.rastreamentoService.ultimaPosicao(entregaId);
   }
 }

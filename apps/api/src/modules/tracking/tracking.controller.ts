@@ -85,21 +85,27 @@ export class TrackingController {
 
   @Get("drivers/:id/eta")
   @Roles(Role.ADMIN, Role.FORNECEDOR, Role.CLIENTE)
-  async eta(@Param("id") id: string) {
-    const estimate = await this.trackingService.estimarChegada(id);
+  async eta(@Param("id") id: string, @CurrentUser() actor: JwtPayload) {
+    const estimate = await this.trackingService.estimarChegada(id, {
+      role: actor.role,
+      fornecedorId: actor.fornecedorId,
+      sub: actor.sub,
+    });
     if (!estimate) throw new NotFoundException("Sem estimativa disponível");
     return estimate;
   }
 
   @Get("deliveries/:id/current")
   @Roles(Role.CLIENTE, Role.FORNECEDOR, Role.MOTORISTA, Role.ADMIN)
-  current(@Param("id") id: string) {
+  async current(@Param("id") id: string, @CurrentUser() actor: JwtPayload) {
+    await this.rastreamentoService.assertLeituraAutorizada(id, actor);
     return this.rastreamentoService.ultimaPosicao(id);
   }
 
   @Get("deliveries/:id/history")
   @Roles(Role.CLIENTE, Role.FORNECEDOR, Role.MOTORISTA, Role.ADMIN)
-  history(@Param("id") id: string) {
+  async history(@Param("id") id: string, @CurrentUser() actor: JwtPayload) {
+    await this.rastreamentoService.assertLeituraAutorizada(id, actor);
     return this.rastreamentoService.listByEntrega(id);
   }
 

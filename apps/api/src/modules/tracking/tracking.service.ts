@@ -40,6 +40,7 @@ export interface FleetDriverView {
 interface AuthContext {
   role: Role;
   fornecedorId?: string;
+  sub?: string;
 }
 
 @Injectable()
@@ -181,11 +182,17 @@ export class TrackingService {
     };
   }
 
-  async estimarChegada(driverId: string): Promise<{ distanceMeters: number; durationSeconds: number; routed: boolean } | null> {
+  async estimarChegada(
+    driverId: string,
+    actor: AuthContext & { sub: string },
+  ): Promise<{ distanceMeters: number; durationSeconds: number; routed: boolean } | null> {
     const posicao = await this.redisService.getDriverLocation(driverId);
     if (!posicao) return null;
     const entrega = await this.entregaModel.findById(posicao.deliveryId);
     if (!entrega) return null;
+
+    await this.assertLeituraAutorizada(entrega, actor);
+
     const endereco = await this.enderecoModel.findById(entrega.enderecoId);
     if (!endereco || endereco.latitude == null || endereco.longitude == null) return null;
 
@@ -193,5 +200,21 @@ export class TrackingService {
       { lat: posicao.lat, lng: posicao.lng },
       { lat: endereco.latitude, lng: endereco.longitude },
     );
+  }
+
+  /** Mesma exigência de RealtimeGateway/EntregasService/RastreamentoService. */
+  private async assertLeituraAutorizada(entrega: EntregaDocument, actor: AuthContext & { sub: string }): Promise<void> {
+    if (actor.role === Role.ADMIN) return;
+    if (actor.role === Role.FORNECEDOR) {
+      if (actor.fornecedorId === entrega.fornecedorId) return;
+      throw new ForbiddenException("Entrega não pertence à sua empresa");
+    }
+    if (actor.role === Role.CLIENTE) {
+      const pedido = await this.pedidoModel.findById(entrega.pedidoId);
+      const cliente = await this.clienteModel.findOne({ userId: actor.sub });
+      if (pedido && cliente && cliente._id.toString() === pedido.clienteId) return;
+      throw new ForbiddenException("Entrega não pertence a este cliente");
+    }
+    throw new ForbiddenException("Sem permissão para acessar esta entrega");
   }
 }

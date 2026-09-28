@@ -43,11 +43,12 @@ export class EntregasController {
 
   @Get("pedidos/:pedidoId/entrega")
   @Roles(Role.CLIENTE, Role.FORNECEDOR, Role.ADMIN)
-  async findByPedido(@Param("pedidoId") pedidoId: string) {
+  async findByPedido(@Param("pedidoId") pedidoId: string, @CurrentUser() actor: JwtPayload) {
     const entrega = await this.entregasService.findByPedido(pedidoId);
     if (!entrega) {
       throw new NotFoundException("Ainda não há entrega criada para este pedido");
     }
+    await this.entregasService.assertLeituraAutorizada(entrega, actor);
     return entrega;
   }
 
@@ -72,20 +73,34 @@ export class EntregasController {
 
   @Get("entregas/:id")
   @Roles(Role.CLIENTE, Role.FORNECEDOR, Role.MOTORISTA, Role.ADMIN)
-  get(@Param("id") id: string) {
-    return this.entregasService.findById(id);
+  async get(@Param("id") id: string, @CurrentUser() actor: JwtPayload) {
+    const entrega = await this.entregasService.findById(id);
+    await this.entregasService.assertLeituraAutorizada(entrega, actor);
+    return entrega;
   }
 
   @Get("entregas/:id/endereco")
   @Roles(Role.CLIENTE, Role.FORNECEDOR, Role.MOTORISTA, Role.ADMIN)
-  endereco(@Param("id") id: string) {
+  async endereco(@Param("id") id: string, @CurrentUser() actor: JwtPayload) {
+    const entrega = await this.entregasService.findById(id);
+    await this.entregasService.assertLeituraAutorizada(entrega, actor);
     return this.entregasService.findEndereco(id);
   }
 
   @Get("entregas/:id/comprovante")
   @Roles(Role.CLIENTE, Role.FORNECEDOR, Role.MOTORISTA, Role.ADMIN)
-  comprovante(@Param("id") id: string) {
+  async comprovante(@Param("id") id: string, @CurrentUser() actor: JwtPayload) {
+    const entrega = await this.entregasService.findById(id);
+    await this.entregasService.assertLeituraAutorizada(entrega, actor);
     return this.comprovanteService.gerar(id);
+  }
+
+  @Get("entregas/:id/resumo")
+  @Roles(Role.CLIENTE, Role.FORNECEDOR, Role.MOTORISTA, Role.ADMIN)
+  async resumo(@Param("id") id: string, @CurrentUser() actor: JwtPayload) {
+    const entrega = await this.entregasService.findById(id);
+    await this.entregasService.assertLeituraAutorizada(entrega, actor);
+    return this.comprovanteService.resumo(id);
   }
 
   @Patch("entregas/:id/status")

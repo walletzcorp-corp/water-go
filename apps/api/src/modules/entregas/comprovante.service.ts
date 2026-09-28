@@ -99,4 +99,27 @@ export class ComprovanteService {
       })),
     };
   }
+
+  /**
+   * Resumo leve da entrega para acompanhamento em tempo real (ao contrário
+   * de `gerar`, disponível em qualquer status — o comprovante completo só
+   * existe após FINALIZADO). Usado pelo app cliente para mostrar motorista
+   * e veículo durante o deslocamento, sem expor dados sensíveis além do
+   * necessário (sem telefone do motorista aqui — não solicitado pela UI).
+   */
+  async resumo(entregaId: string): Promise<{
+    motorista: { nome: string };
+    caminhao: { placa: string; modelo: string };
+  }> {
+    const entrega = await this.entregasService.findById(entregaId);
+    const [motorista, caminhao] = await Promise.all([
+      this.motoristasService.findById(entrega.motoristaId),
+      this.caminhoesService.findById(entrega.caminhaoId),
+    ]);
+    const motoristaUser = await this.usersService.findById(motorista.userId);
+    return {
+      motorista: { nome: motoristaUser.nome },
+      caminhao: { placa: caminhao.placa, modelo: caminhao.modelo },
+    };
+  }
 }

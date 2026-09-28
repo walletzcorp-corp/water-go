@@ -2,21 +2,54 @@ import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/commo
 import { InjectModel } from "@nestjs/mongoose";
 import { Model } from "mongoose";
 import { GPS_MIN_INTERVAL_MS } from "@watergo/config";
-import { EntregaStatus, SocketEvent, roomEntrega, roomFornecedor, roomPedido } from "@watergo/contracts";
+import { EntregaStatus, JwtPayload, Role, SocketEvent, roomEntrega, roomFornecedor, roomPedido } from "@watergo/contracts";
 import { RastreamentoPonto, RastreamentoPontoDocument } from "./schemas/rastreamento-ponto.schema";
 import { Entrega, EntregaDocument } from "../entregas/schemas/entrega.schema";
+import { Pedido, PedidoDocument } from "../pedidos/schemas/pedido.schema";
+import { Cliente, ClienteDocument } from "../clientes/schemas/cliente.schema";
 import { RegistrarPontoDto } from "./dto/registrar-ponto.dto";
 import { RealtimeGateway } from "../../realtime/realtime.gateway";
 import { RedisService } from "../../redis/redis.service";
+import { MotoristasService } from "../motoristas/motoristas.service";
 
 @Injectable()
 export class RastreamentoService {
   constructor(
     @InjectModel(RastreamentoPonto.name) private readonly pontoModel: Model<RastreamentoPontoDocument>,
     @InjectModel(Entrega.name) private readonly entregaModel: Model<EntregaDocument>,
+    @InjectModel(Pedido.name) private readonly pedidoModel: Model<PedidoDocument>,
+    @InjectModel(Cliente.name) private readonly clienteModel: Model<ClienteDocument>,
     private readonly realtimeGateway: RealtimeGateway,
     private readonly redisService: RedisService,
+    private readonly motoristasService: MotoristasService,
   ) {}
+
+  /** Mesma exigência de RealtimeGateway/EntregasService: nunca confiar no ID da URL. */
+  async assertLeituraAutorizada(entregaId: string, actor: JwtPayload): Promise<EntregaDocument> {
+    const entrega = await this.entregaModel.findById(entregaId);
+    if (!entrega) {
+      throw new NotFoundException("Entrega não encontrada");
+    }
+    if (actor.role === Role.ADMIN) return entrega;
+    if (actor.role === Role.FORNECEDOR) {
+      if (actor.fornecedorId === entrega.fornecedorId) return entrega;
+      throw new ForbiddenException("Entrega não pertence à sua empresa");
+    }
+    if (actor.role === Role.MOTORISTA) {
+      const motorista = await this.motoristasService.findByUserId(actor.sub);
+      if (motorista._id.toString() === entrega.motoristaId) return entrega;
+      throw new ForbiddenException("Entrega não pertence a este motorista");
+    }
+    if (actor.role === Role.CLIENTE) {
+      const [pedido, cliente] = await Promise.all([
+        this.pedidoModel.findById(entrega.pedidoId),
+        this.clienteModel.findOne({ userId: actor.sub }),
+      ]);
+      if (pedido && cliente && cliente._id.toString() === pedido.clienteId) return entrega;
+      throw new ForbiddenException("Entrega não pertence a este cliente");
+    }
+    throw new ForbiddenException("Sem permissão para acessar esta entrega");
+  }
 
   async registrar(entregaId: string, motoristaId: string, dto: RegistrarPontoDto): Promise<{ persisted: boolean }> {
     const entrega = await this.entregaModel.findById(entregaId);

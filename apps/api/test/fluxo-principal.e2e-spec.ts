@@ -411,6 +411,50 @@ describe("Fluxo principal WaterGo (E2E)", () => {
       .expect(403);
   });
 
+  it("21z. segurança: outro cliente não pode ler a entrega, comprovante, resumo ou rastreamento alheio", async () => {
+    const outroCliente = await request(server)
+      .post("/api/v1/auth/register")
+      .send({
+        email: "outro.cliente.e2e@watergo.dev",
+        senha: "Cliente@123",
+        nome: "Outro Cliente E2E",
+        telefone: "11933332222",
+      })
+      .expect(201);
+    const outroClienteToken = outroCliente.body.accessToken;
+
+    await request(server)
+      .get(`/api/v1/entregas/${entregaId}`)
+      .set("Authorization", `Bearer ${outroClienteToken}`)
+      .expect(403);
+    await request(server)
+      .get(`/api/v1/entregas/${entregaId}/comprovante`)
+      .set("Authorization", `Bearer ${outroClienteToken}`)
+      .expect(403);
+    await request(server)
+      .get(`/api/v1/entregas/${entregaId}/resumo`)
+      .set("Authorization", `Bearer ${outroClienteToken}`)
+      .expect(403);
+    await request(server)
+      .get(`/api/v1/entregas/${entregaId}/rastreamento`)
+      .set("Authorization", `Bearer ${outroClienteToken}`)
+      .expect(403);
+    await request(server)
+      .get(`/api/v1/entregas/${entregaId}/rastreamento/ultima`)
+      .set("Authorization", `Bearer ${outroClienteToken}`)
+      .expect(403);
+    await request(server)
+      .get(`/api/v1/pedidos/${pedidoId}/entrega`)
+      .set("Authorization", `Bearer ${outroClienteToken}`)
+      .expect(403);
+
+    // o dono real continua acessando normalmente (a trava não é geral demais)
+    await request(server)
+      .get(`/api/v1/entregas/${entregaId}`)
+      .set("Authorization", `Bearer ${clienteToken}`)
+      .expect(200);
+  });
+
   it("21a. tracking: motorista não pode enviar localização de uma entrega de outro motorista", async () => {
     await request(server)
       .post("/api/v1/fornecedores")
