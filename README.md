@@ -1,15 +1,15 @@
 # WaterGo
 
-Plataforma de logística para entrega de água (potável e para piscina), conectando clientes, fornecedores (distribuidoras) e motoristas, com rastreamento em tempo real, comprovante digital e painel administrativo.
+Plataforma de logística para entrega de água (potável e para piscina), conectando clientes, fornecedores (distribuidoras) e motoristas, com rastreamento GPS em tempo real (app motorista → Redis/MongoDB → Socket.IO → Central de Operações e app cliente), navegação via Waze/Google Maps, comprovante digital e painel administrativo.
 
-Monorepo pnpm com backend NestJS, frontend web React e app mobile Expo para motoristas. Veja `docs/ARCHITECTURE.md` para a arquitetura completa, `docs/BUSINESS_RULES.md` para as regras de negócio, `docs/API.md` para a referência de endpoints e `docs/DECISIONS.md` para decisões técnicas tomadas durante a implementação.
+Monorepo pnpm com backend NestJS, frontend web React (com Central de Operações) e dois apps mobile Expo (cliente e motorista). Veja `docs/ARCHITECTURE.md` para a arquitetura completa, `docs/BUSINESS_RULES.md` para as regras de negócio, `docs/API.md` para a referência de endpoints e `docs/DECISIONS.md` para decisões técnicas tomadas durante a implementação.
 
 ## Pré-requisitos
 
 - Node.js 22+
 - pnpm 9+ (`corepack enable` ou `npm i -g pnpm`)
 - Docker + Docker Compose (para MongoDB, Redis e RabbitMQ locais)
-- Para o app do motorista: Expo Go instalado no celular (mais simples) ou Android Studio / Xcode para emuladores
+- Para os apps do motorista/cliente: Expo Go instalado no celular (mais simples) ou Android Studio / Xcode para emuladores/dev build (necessário para validar tracking em segundo plano — Expo Go não é suficiente para isso)
 
 ## Instalação
 
@@ -29,7 +29,10 @@ O arquivo `.env` na raiz é lido por todos os apps (API, web e o app do motorist
 - `FIREBASE_*` — opcional; sem essas variáveis, o app continua funcionando normalmente com notificações apenas internas (sem push)
 - `MERCADOPAGO_ACCESS_TOKEN` — opcional; sem essa variável, pagamentos ficam com status `INDISPONIVEL` (nunca simulados)
 - `VITE_API_URL` / `VITE_SOCKET_URL` — usados pelo app web
-- `EXPO_PUBLIC_API_URL` / `EXPO_PUBLIC_SOCKET_URL` — usados pelo app do motorista (troque `localhost` pelo IP da sua máquina na rede local ao testar em um celular físico)
+- `EXPO_PUBLIC_API_URL` / `EXPO_PUBLIC_SOCKET_URL` — usados pelos apps do motorista e do cliente (troque `localhost` pelo IP da sua máquina na rede local ao testar em um celular físico)
+- `ROUTING_PROVIDER` (`osrm` \| `straight-line`) / `ROUTING_BASE_URL` — cálculo de ETA/distância; sem um serviço OSRM configurado, cai automaticamente numa estimativa de linha reta (nunca quebra o tracking)
+- `MAP_TILE_URL`, `WAZE_ENABLED`, `GOOGLE_MAPS_ENABLED`, `NAVIGATION_CONNECT_ENABLED` — mapas e navegação externa
+- `TRACKING_TTL_SECONDS`, `TRACKING_INTERVAL_MOVING_MS`, `TRACKING_INTERVAL_IDLE_MS` — parâmetros do rastreamento em tempo real (TTL da posição no Redis, frequência de GPS em movimento/parado)
 
 ## Subindo a infraestrutura
 
@@ -53,13 +56,14 @@ Cria 1 admin, 1 cliente, 1 fornecedor, 1 motorista e 1 caminhão (credenciais ab
 pnpm dev
 ```
 
-Sobe a API (`http://localhost:3000`) e o web (`http://localhost:5173`) em paralelo. Para o app do motorista (processo à parte, pois abre o Metro bundler do Expo):
+Sobe a API (`http://localhost:3000`) e o web (`http://localhost:5173`, inclui a Central de Operações em `/admin/operacoes`) em paralelo. Para os apps mobile (processos à parte, cada um abre seu próprio Metro bundler do Expo):
 
 ```bash
-pnpm --filter @watergo/driver run dev
+pnpm --filter @watergo/driver run dev   # app do motorista
+pnpm --filter @watergo/mobile run dev   # app do cliente
 ```
 
-Escaneie o QR code com o app **Expo Go** (Android/iOS) ou pressione `a`/`i` para abrir num emulador.
+Escaneie o QR code com o app **Expo Go** (Android/iOS) ou pressione `a`/`i` para abrir num emulador. Tracking em segundo plano (app minimizado ou com Waze/Google Maps aberto por cima) exige um **dev build** (`expo run:android`/`expo run:ios` ou `eas build`) — o Expo Go não é suficiente para validar esse comportamento.
 
 Swagger/OpenAPI: `http://localhost:3000/api/docs`.
 
@@ -90,12 +94,14 @@ Compila `packages/*` (typecheck) e gera o build de produção da API (`apps/api/
 ## Estrutura do monorepo
 
 ```
-apps/api        NestJS — API REST + Socket.IO + workers (BullMQ) + mensageria (RabbitMQ)
-apps/web        React + Vite — painéis Cliente / Fornecedor / Admin
-apps/driver      Expo (React Native) — app do motorista
-packages/contracts   Enums, tipos e state machine compartilhados
-packages/config      Constantes compartilhadas
+apps/api        NestJS — API REST + Socket.IO + workers (BullMQ) + mensageria (RabbitMQ) + tracking/Redis
+apps/web        React + Vite — painéis Cliente / Fornecedor / Admin + Central de Operações (mapa da frota em tempo real)
+apps/driver      Expo (React Native) — app do motorista (tracking em 1º/2º plano + navegação Waze/Google Maps)
+apps/mobile      Expo (React Native) — app do cliente (acompanhamento de entrega em tempo real)
+packages/contracts   Enums, tipos, state machine e eventos de socket compartilhados
+packages/config      Constantes compartilhadas (paginação, upload, intervalos de GPS)
 packages/validation  Schemas Zod compartilhados (web + driver)
+packages/mobile-ui   Componentes/tema compartilhados entre apps/mobile e apps/driver
 docs/                Documentação
 ```
 

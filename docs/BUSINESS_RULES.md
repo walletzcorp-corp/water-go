@@ -12,6 +12,8 @@
 | Atribuir motorista+caminhão à entrega | – | – | ✔ (dono) | – |
 | Alterar status da entrega | – | – | – | ✔ (dono) |
 | Registrar GPS | – | – | – | ✔ (dono, só em EM_DESLOCAMENTO) |
+| Ver frota ativa / Central de Operações | ✔ | – | ✔ (só própria empresa) | – |
+| Ver posição/histórico/ETA de uma entrega | ✔ | ✔ (dono do pedido) | ✔ (dono) | ✔ (dono) |
 | Upload de foto/assinatura/ocorrência | – | – | – | ✔ (dono) |
 | Avaliar entrega | – | ✔ (dono) | – | – |
 | Cadastrar fornecedor | ✔ | – | – | – |
@@ -67,8 +69,14 @@ Status: `DISPONIVEL → EM_ENTREGA → DISPONIVEL` (ciclo normal), `MANUTENCAO`/
 ## GPS / Rastreamento
 
 - O app do motorista só envia localização enquanto a entrega está `EM_DESLOCAMENTO` (verificado também no backend — pontos fora desse estado são descartados, `persisted: false`).
-- Throttle duplo: o watcher nativo já limita por tempo/distância, e o backend só persiste uma nova amostra se passaram pelo menos `GPS_MIN_INTERVAL_MS` (8s) desde a última amostra daquela entrega — evita gravação excessiva mesmo com um cliente mal-comportado.
-- Toda amostra recebida é retransmitida via Socket.IO às rooms `entrega:<id>` e `pedido:<id>`, independentemente de ter sido persistida — o tempo real da UI não fica limitado pelo throttle de escrita.
+- Frequência adaptativa no app: mais frequente enquanto o motorista está em movimento (`TRACKING_INTERVAL_MOVING_MS`), reduzida quando parado (`TRACKING_INTERVAL_IDLE_MS`), com base na velocidade reportada pelo GPS.
+- Toda leitura passa por validação antes do envio (latitude/longitude dentro do intervalo válido, accuracy/speed não-negativos, timestamp plausível) — leituras inválidas nunca chegam ao backend.
+- Fila offline no app (tamanho limitado, `TRACKING_OFFLINE_QUEUE_MAX`): se o envio falhar (sem rede), o ponto é enfileirado e reenviado em ordem assim que a conexão volta, nunca descartado silenciosamente nem reordenado.
+- Tracking em segundo plano é obrigatório: o app continua reportando posição com o app minimizado ou com o Waze/Google Maps em primeiro plano, via tarefa nativa registrada (`expo-task-manager`) — ver `docs/TEST_REPORT.md` para o status de validação em dispositivo real.
+- Throttle de persistência: o backend só grava uma nova amostra no **histórico** (MongoDB) se passaram pelo menos `GPS_MIN_INTERVAL_MS` (8s) desde a última amostra daquela entrega — evita gravação excessiva mesmo com um cliente mal-comportado. A **posição corrente** (Redis, usada pela Central de Operações e pelo app cliente) é sempre atualizada, sem esse throttle.
+- Toda amostra recebida é retransmitida via Socket.IO às rooms `entrega:<id>`, `pedido:<id>`, `fornecedor:<id>` e `admin:operations`, independentemente de ter sido persistida no histórico — o tempo real da UI não fica limitado pelo throttle de escrita.
+- Leitura de posição/histórico/ETA de uma entrega exige posse do recurso pelo usuário autenticado, não apenas o papel (`ADMIN` sempre; `FORNECEDOR` só da própria empresa; `CLIENTE` só do próprio pedido; `MOTORISTA` só da própria entrega) — nunca confia no ID da URL sem validar o contexto do usuário autenticado.
+- ETA/distância restante são estimados por um provedor de rotas (real via OSRM quando configurado, ou uma estimativa de linha reta como fallback sempre disponível) — nunca inventados quando a rota real não pode ser calculada, e o tracking em si nunca depende desse serviço estar disponível.
 
 ## Fotos, assinatura, ocorrências
 
