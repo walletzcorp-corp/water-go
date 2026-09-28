@@ -16,6 +16,22 @@ export class RegistrarPontoDto {
   @Min(0)
   velocidade?: number;
 
+  @ApiProperty({ required: false, description: "Precisão do GPS em metros" })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  accuracy?: number;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsNumber()
+  altitude?: number;
+
+  @ApiProperty({ required: false, description: "Direção em graus (0-360)" })
+  @IsOptional()
+  @IsNumber()
+  heading?: number;
+
   @ApiProperty()
   @IsISO8601()
   timestamp!: string;

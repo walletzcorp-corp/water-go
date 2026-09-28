@@ -16,6 +16,12 @@ export interface AppConfig {
   firebase: { projectId?: string; clientEmail?: string; privateKey?: string };
   mercadoPagoAccessToken?: string;
   rateLimit: { ttl: number; max: number };
+  routing: { provider: string; baseUrl?: string };
+  mapTileUrl: string;
+  wazeEnabled: boolean;
+  googleMapsEnabled: boolean;
+  navigationConnectEnabled: boolean;
+  tracking: { ttlSeconds: number; intervalMovingMs: number; intervalIdleMs: number };
 }
 
 export default (): AppConfig => ({
@@ -46,5 +52,18 @@ export default (): AppConfig => ({
   rateLimit: {
     ttl: parseInt(process.env.RATE_LIMIT_TTL ?? "60", 10),
     max: parseInt(process.env.RATE_LIMIT_MAX ?? "100", 10),
+  },
+  routing: {
+    provider: process.env.ROUTING_PROVIDER ?? "osrm",
+    baseUrl: process.env.ROUTING_BASE_URL || undefined,
+  },
+  mapTileUrl: process.env.MAP_TILE_URL ?? "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  wazeEnabled: (process.env.WAZE_ENABLED ?? "true") === "true",
+  googleMapsEnabled: (process.env.GOOGLE_MAPS_ENABLED ?? "true") === "true",
+  navigationConnectEnabled: (process.env.NAVIGATION_CONNECT_ENABLED ?? "false") === "true",
+  tracking: {
+    ttlSeconds: parseInt(process.env.TRACKING_TTL_SECONDS ?? "90", 10),
+    intervalMovingMs: parseInt(process.env.TRACKING_INTERVAL_MOVING_MS ?? "4000", 10),
+    intervalIdleMs: parseInt(process.env.TRACKING_INTERVAL_IDLE_MS ?? "15000", 10),
   },
 });

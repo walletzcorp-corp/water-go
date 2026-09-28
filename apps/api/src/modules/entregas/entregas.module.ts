@@ -19,6 +19,7 @@ import { OcorrenciasModule } from "../ocorrencias/ocorrencias.module";
 import { UsersModule } from "../users/users.module";
 import { AuditModule } from "../audit/audit.module";
 import { RealtimeModule } from "../../realtime/realtime.module";
+import { TrackingModule } from "../tracking/tracking.module";
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { RealtimeModule } from "../../realtime/realtime.module";
     UsersModule,
     AuditModule,
     RealtimeModule,
+    TrackingModule,
   ],
   controllers: [EntregasController],
   providers: [EntregasService, EntregaStateMachineService, ComprovanteService],

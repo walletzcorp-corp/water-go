@@ -23,6 +23,7 @@ import { EnderecosService } from "../enderecos/enderecos.service";
 import { NotificacoesService } from "../notificacoes/notificacoes.service";
 import { RealtimeGateway } from "../../realtime/realtime.gateway";
 import { MotoristaStatus } from "../motoristas/schemas/motorista.schema";
+import { TrackingService } from "../tracking/tracking.service";
 
 function distanciaMetros(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000;
@@ -49,6 +50,7 @@ export class EntregasService {
     private readonly notificacoesService: NotificacoesService,
     private readonly realtimeGateway: RealtimeGateway,
     private readonly stateMachine: EntregaStateMachineService,
+    private readonly trackingService: TrackingService,
   ) {}
 
   async create(pedidoId: string, fornecedorId: string, dto: CreateEntregaDto): Promise<EntregaDocument> {
@@ -231,13 +233,22 @@ export class EntregasService {
       }
     }
 
+    if (entrega.status === EntregaStatus.EM_DESLOCAMENTO) {
+      // O tracking WaterGo é independente do Waze/Google Maps (usados
+      // apenas para navegação): inicia automaticamente quando a viagem
+      // operacional começa, nunca rastreando o motorista fora disso.
+      await this.trackingService.iniciar(entrega);
+    }
+
     if (entrega.status === EntregaStatus.RECUSADO || entrega.status === EntregaStatus.CANCELADO) {
       await this.caminhoesService.liberar(entrega.caminhaoId);
+      await this.trackingService.parar(entrega);
     }
 
     if (entrega.status === EntregaStatus.FINALIZADO) {
       await this.caminhoesService.liberar(entrega.caminhaoId);
       await this.pedidosService.marcarConcluido(entrega.pedidoId);
+      await this.trackingService.parar(entrega);
 
       this.realtimeGateway.emitToRoom(roomPedido(entrega.pedidoId), SocketEvent.ENTREGA_FINALIZADA, {
         entregaId: entrega._id.toString(),

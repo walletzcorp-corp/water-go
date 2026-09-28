@@ -34,6 +34,9 @@ import { FinanceiroModule } from "./modules/financeiro/financeiro.module";
 import { RealtimeModule } from "./realtime/realtime.module";
 import { MessagingModule } from "./messaging/messaging.module";
 import { StorageModule } from "./storage/storage.module";
+import { RedisModule } from "./redis/redis.module";
+import { RoutingModule } from "./modules/routing/routing.module";
+import { TrackingModule } from "./modules/tracking/tracking.module";
 
 @Module({
   imports: [
@@ -72,6 +75,8 @@ import { StorageModule } from "./storage/storage.module";
     }),
 
     StorageModule,
+    RedisModule,
+    RoutingModule,
     RealtimeModule,
     MessagingModule,
 
@@ -88,6 +93,7 @@ import { StorageModule } from "./storage/storage.module";
     CotacoesModule,
     EntregasModule,
     RastreamentoModule,
+    TrackingModule,
     FotosModule,
     AssinaturasModule,
     OcorrenciasModule,

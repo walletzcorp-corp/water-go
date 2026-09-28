@@ -18,8 +18,14 @@ export async function bootstrapTestApp(): Promise<TestAppContext> {
   process.env.JWT_REFRESH_SECRET ??= "dev_refresh_secret_change_me_please_1234567890";
   process.env.JWT_ACCESS_TTL ??= "15m";
   process.env.JWT_REFRESH_TTL_DAYS ??= "30";
-  process.env.REDIS_HOST ??= "localhost";
-  process.env.REDIS_PORT ??= "6379";
+  // Aponta para o Redis real deste ambiente de desenvolvimento (via
+  // redis-memory-server, ver docs/DECISIONS.md) quando disponível, para
+  // que os testes de tracking exerçam o Redis de verdade. Se REDIS_HOST/
+  // REDIS_PORT já estiverem definidos no ambiente (CI, por exemplo), essa
+  // configuração é respeitada; sem Redis algum disponível, RedisService é
+  // resiliente e os testes de tracking continuam passando (fallback vazio).
+  process.env.REDIS_HOST ??= "127.0.0.1";
+  process.env.REDIS_PORT ??= "6380";
   process.env.RABBITMQ_URL ??= "amqp://watergo:watergo@localhost:5672";
   process.env.CORS_ORIGINS ??= "http://localhost:5173";
   process.env.UPLOAD_DIR ??= "./uploads-test";

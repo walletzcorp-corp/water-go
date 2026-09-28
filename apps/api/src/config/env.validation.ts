@@ -68,6 +68,42 @@ class EnvironmentVariables {
 
   @IsInt()
   RATE_LIMIT_MAX!: number;
+
+  @IsOptional()
+  @IsString()
+  ROUTING_PROVIDER?: string;
+
+  @IsOptional()
+  @IsString()
+  ROUTING_BASE_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  MAP_TILE_URL?: string;
+
+  @IsOptional()
+  @IsString()
+  WAZE_ENABLED?: string;
+
+  @IsOptional()
+  @IsString()
+  GOOGLE_MAPS_ENABLED?: string;
+
+  @IsOptional()
+  @IsString()
+  NAVIGATION_CONNECT_ENABLED?: string;
+
+  @IsOptional()
+  @IsInt()
+  TRACKING_TTL_SECONDS?: number;
+
+  @IsOptional()
+  @IsInt()
+  TRACKING_INTERVAL_MOVING_MS?: number;
+
+  @IsOptional()
+  @IsInt()
+  TRACKING_INTERVAL_IDLE_MS?: number;
 }
 
 export function validateEnv(config: Record<string, unknown>) {

@@ -226,10 +226,61 @@ describe("Fluxo principal WaterGo (E2E)", () => {
         latitude: -23.55052,
         longitude: -46.633308,
         velocidade: 40,
+        accuracy: 12,
+        heading: 90,
         timestamp: new Date().toISOString(),
       })
       .expect(201);
     expect(ponto.body.persisted).toBe(true);
+  });
+
+  it("11a. tracking: admin vê o motorista na frota ativa (Redis)", async () => {
+    const res = await request(server)
+      .get("/api/v1/tracking/drivers")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .expect(200);
+    const driver = res.body.find((d: any) => d.driverId === motoristaId);
+    expect(driver).toBeDefined();
+    expect(driver.delivery.id).toBe(entregaId);
+    expect(driver.vehicle.id).toBe(caminhaoId);
+  });
+
+  it("11b. tracking: fornecedor da própria empresa também vê o motorista", async () => {
+    const res = await request(server)
+      .get("/api/v1/tracking/drivers")
+      .set("Authorization", `Bearer ${fornecedorToken}`)
+      .expect(200);
+    expect(res.body.some((d: any) => d.driverId === motoristaId)).toBe(true);
+  });
+
+  it("11c. tracking: cliente não pode consultar a frota (RBAC)", async () => {
+    await request(server)
+      .get("/api/v1/tracking/drivers")
+      .set("Authorization", `Bearer ${clienteToken}`)
+      .expect(403);
+  });
+
+  it("11d. tracking: endpoint /tracking/location (alias) também registra e atualiza a frota", async () => {
+    await request(server)
+      .post("/api/v1/tracking/location")
+      .set("Authorization", `Bearer ${motoristaToken}`)
+      .send({
+        entregaId,
+        latitude: -23.551,
+        longitude: -46.6335,
+        speed: 35,
+        timestamp: new Date().toISOString(),
+      })
+      .expect(201);
+
+    // /tracking/drivers/:id lê do Redis (estado corrente, sempre fresco);
+    // /tracking/deliveries/:id/current lê do Mongo (respeita a amostragem
+    // de GPS_MIN_INTERVAL_MS) — aqui validamos o estado rápido via Redis.
+    const driver = await request(server)
+      .get(`/api/v1/tracking/drivers/${motoristaId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .expect(200);
+    expect(driver.body.lat).toBe(-23.551);
   });
 
   it("12. motorista registra chegada", async () => {
@@ -307,6 +358,14 @@ describe("Fluxo principal WaterGo (E2E)", () => {
     expect(res.body.finalizadaEm).toBeDefined();
   });
 
+  it("16a. tracking: motorista some da frota ativa após finalizar (Redis limpo)", async () => {
+    const res = await request(server)
+      .get("/api/v1/tracking/drivers")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .expect(200);
+    expect(res.body.some((d: any) => d.driverId === motoristaId)).toBe(false);
+  });
+
   it("17. pedido consta como CONCLUIDO", async () => {
     const pedido = await request(server)
       .get(`/api/v1/pedidos/${pedidoId}`)
@@ -349,6 +408,54 @@ describe("Fluxo principal WaterGo (E2E)", () => {
       .post(`/api/v1/pedidos/${pedidoId}/cotacoes`)
       .set("Authorization", `Bearer ${clienteToken}`)
       .send({ preco: 100, previsaoEntrega: new Date().toISOString() })
+      .expect(403);
+  });
+
+  it("21a. tracking: motorista não pode enviar localização de uma entrega de outro motorista", async () => {
+    await request(server)
+      .post("/api/v1/fornecedores")
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({
+        email: "outro.fornecedor.e2e@watergo.dev",
+        senha: "Fornecedor@123",
+        razaoSocial: "Outra Distribuidora E2E",
+        cnpj: "99988877000166",
+        telefone: "11955554444",
+      })
+      .expect(201);
+
+    const loginOutroFornecedor = await request(server)
+      .post("/api/v1/auth/login")
+      .send({ email: "outro.fornecedor.e2e@watergo.dev", senha: "Fornecedor@123" })
+      .expect(200);
+
+    await request(server)
+      .post("/api/v1/motoristas")
+      .set("Authorization", `Bearer ${loginOutroFornecedor.body.accessToken}`)
+      .send({
+        email: "outro.motorista.e2e@watergo.dev",
+        senha: "Motorista@123",
+        nome: "Outro Motorista E2E",
+        telefone: "11944443333",
+        cnh: "11122233344",
+      })
+      .expect(201);
+
+    const loginOutroMotorista = await request(server)
+      .post("/api/v1/auth/login")
+      .send({ email: "outro.motorista.e2e@watergo.dev", senha: "Motorista@123" })
+      .expect(200);
+
+    // tenta enviar localização para a entrega que pertence ao motorista original
+    await request(server)
+      .post("/api/v1/tracking/location")
+      .set("Authorization", `Bearer ${loginOutroMotorista.body.accessToken}`)
+      .send({
+        entregaId,
+        latitude: -23.55,
+        longitude: -46.63,
+        timestamp: new Date().toISOString(),
+      })
       .expect(403);
   });
 

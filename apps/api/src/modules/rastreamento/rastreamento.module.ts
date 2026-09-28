@@ -6,6 +6,7 @@ import { RastreamentoService } from "./rastreamento.service";
 import { RastreamentoController } from "./rastreamento.controller";
 import { MotoristasModule } from "../motoristas/motoristas.module";
 import { RealtimeModule } from "../../realtime/realtime.module";
+import { RedisModule } from "../../redis/redis.module";
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { RealtimeModule } from "../../realtime/realtime.module";
     ]),
     MotoristasModule,
     RealtimeModule,
+    RedisModule,
   ],
   controllers: [RastreamentoController],
   providers: [RastreamentoService],
