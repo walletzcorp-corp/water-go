@@ -1,10 +1,19 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from "axios";
 import Constants from "expo-constants";
+import { Platform } from "react-native";
 import type { AuthTokensDto } from "@watergo/contracts";
 import { tokenStore } from "./token-store";
+import { resolveApiUrl } from "./resolve-api-url";
 
-const API_URL =
+const configuredUrl =
   process.env.EXPO_PUBLIC_API_URL ?? (Constants.expoConfig?.extra?.apiUrl as string) ?? "http://localhost:3000";
+
+// No preview web (`expo start --web`), o app é servido pela mesma máquina
+// que roda a API. Usar o host configurado (ex.: IP de rede, necessário
+// para testar em um device físico via Expo Go) pode não ser alcançável a
+// partir do navegador que abriu o preview (ex.: sandboxes que só roteiam
+// para localhost). Nesse caso, deriva o host da própria URL da página.
+const API_URL = Platform.OS === "web" ? resolveApiUrl(configuredUrl) : configuredUrl;
 
 export const apiClient = axios.create({
   baseURL: `${API_URL}/api/v1`,

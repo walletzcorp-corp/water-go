@@ -14,7 +14,7 @@ import {
 import { useLocationTracking } from "@/hooks/useLocationTracking";
 import { usePhotoCapture } from "@/hooks/usePhotoCapture";
 import { abrirGoogleMaps, abrirWaze } from "@/lib/navigation";
-import { apiErrorMessage } from "@/lib/api-client";
+import { apiErrorMessage, apiFileUrl } from "@/lib/api-client";
 import { Card, EmptyState, ErrorBanner, PrimaryButton, Screen, SectionTitle, StatusBadge } from "@/components/ui";
 import { colors } from "@/theme/colors";
 
@@ -305,7 +305,7 @@ function FotosSection({ entregaId, fotos }: { entregaId: string; fotos: any[] })
           {fotos.map((f) => (
             <Image
               key={f.id}
-              source={{ uri: `${process.env.EXPO_PUBLIC_API_URL}${f.url}` }}
+              source={{ uri: apiFileUrl(f.url) }}
               style={{ width: 80, height: 80, borderRadius: 8 }}
             />
           ))}
