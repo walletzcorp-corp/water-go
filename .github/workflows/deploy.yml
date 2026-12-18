@@ -49,6 +49,8 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Como no README: a API lê o .env da raiz (valores de desenvolvimento)
+      - run: cp .env.example .env
       - name: Tipos
         run: pnpm run typecheck
       - name: Testes
