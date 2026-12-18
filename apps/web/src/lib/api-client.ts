@@ -52,7 +52,7 @@ apiClient.interceptors.response.use(
         return apiClient(originalRequest);
       }
 
-      window.location.assign("/login");
+      window.location.assign(`${import.meta.env.BASE_URL}login`);
     }
 
     return Promise.reject(error);

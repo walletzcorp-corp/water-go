@@ -1,0 +1,138 @@
+# PR para main   → verificações e build das imagens (sem publicar).
+# Push em main   → verificações → imagens no GHCR → deploy em produção.
+# Infra: walletz-infra/prod/water-go. A chave SSH só consegue rodar o deploy.sh de lá.
+# O deploy só roda com a variável WATERGO_DEPLOY_ENABLED=true.
+# Nada de segredo ou log da API na saída daqui.
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/water-go
+
+jobs:
+  checks:
+    name: Verificações
+    runs-on: ubuntu-latest
+    # O E2E sobe a API inteira: Mongo em memória, Redis e RabbitMQ de verdade
+    services:
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+      rabbitmq:
+        image: rabbitmq:3-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: watergo
+          RABBITMQ_DEFAULT_PASS: watergo
+        ports:
+          - 5672:5672
+        options: --health-cmd "rabbitmq-diagnostics -q ping" --health-interval 10s --health-timeout 10s --health-retries 12
+    env:
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: "6379"
+      RABBITMQ_URL: amqp://watergo:watergo@127.0.0.1:5672
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Como no README: a API lê o .env da raiz (valores de desenvolvimento)
+      - run: cp .env.example .env
+      - name: Tipos
+        run: pnpm run typecheck
+      - name: Testes
+        run: pnpm test
+      - name: Teste E2E da API (fluxo completo do pedido)
+        env:
+          E2E_LOG: "1"
+        run: pnpm test:e2e
+
+  build:
+    name: Imagens
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    env:
+      PUSH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: meta
+        run: echo "tag=sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        if: env.PUSH == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: API
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ env.IMAGE }}/api:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Web
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: ${{ env.PUSH == 'true' }}
+          tags: ${{ env.IMAGE }}/web:${{ steps.meta.outputs.tag }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+          # API e Socket.IO no mesmo domínio, em /water-go/api e /water-go/socket.io
+          build-args: |
+            VITE_BASE_PATH=/water-go/
+            VITE_API_URL=/water-go
+            VITE_SOCKET_PATH=/water-go/socket.io
+
+  deploy:
+    name: Deploy em produção
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.WATERGO_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-producao
+      cancel-in-progress: false
+    steps:
+      - name: Configura SSH
+        env:
+          SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PROD_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Deploy
+        env:
+          HOST: ${{ secrets.PROD_HOST }}
+          PORT: ${{ secrets.PROD_PORT }}
+          TAG: ${{ needs.build.outputs.tag }}
+        run: ssh -p "$PORT" "deploy@$HOST" "$TAG"
+      - name: Confere o endereço público
+        run: |
+          get() { curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "https://walletzcorp.com.br/water-go$1"; }
+          get /api/v1/health | grep -q '"status":"ok"'
+          get /login | grep -q '/water-go/assets/'
+          get '/socket.io/?EIO=4&transport=polling' | grep -q '"sid"'

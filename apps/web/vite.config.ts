@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 
 export default defineConfig({
   plugins: [react()],
+  // Subcaminho em produção (ex.: /water-go/); o build lê VITE_BASE_PATH do ambiente
+  base: process.env.VITE_BASE_PATH ?? "/",
   envDir: resolve(__dirname, "../.."),
   envPrefix: "VITE_",
   server: {
