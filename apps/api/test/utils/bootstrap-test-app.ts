@@ -33,7 +33,8 @@ export async function bootstrapTestApp(): Promise<TestAppContext> {
   process.env.RATE_LIMIT_TTL ??= "60";
   process.env.RATE_LIMIT_MAX ??= "1000";
 
-  const app = await NestFactory.create(AppModule, { logger: false });
+  // E2E_LOG=1 mostra os erros da API (útil quando ela nem chega a subir)
+  const app = await NestFactory.create(AppModule, { logger: process.env.E2E_LOG ? ["error", "warn"] : false });
   app.setGlobalPrefix(API_PREFIX);
   app.useGlobalPipes(
     new ValidationPipe({

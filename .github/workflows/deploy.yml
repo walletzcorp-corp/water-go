@@ -54,6 +54,8 @@ jobs:
       - name: Testes
         run: pnpm test
       - name: Teste E2E da API (fluxo completo do pedido)
+        env:
+          E2E_LOG: "1"
         run: pnpm test:e2e
 
   build:
