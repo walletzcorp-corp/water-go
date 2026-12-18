@@ -33,11 +33,14 @@ async function main() {
     console.log(`Administrador criado: ${email}`);
     console.log(`Senha: ${senha}`);
   } finally {
-    await app.close();
+    // As conexões do RabbitMQ e das filas podem segurar o fechamento: não espera por elas
+    await Promise.race([app.close(), new Promise((resolve) => setTimeout(resolve, 5000))]);
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+main()
+  .then(() => process.exit(0))
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
