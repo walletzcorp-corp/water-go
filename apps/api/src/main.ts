@@ -15,6 +15,10 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const configService = app.get(ConfigService<AppConfig, true>);
 
+  // Atrás do nginx: o IP do usuário vem no X-Forwarded-For. Sem isso, o limite de
+  // requisições e a auditoria de login veriam todo mundo com o IP do proxy.
+  if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY));
+
   const uploadDir = configService.get("uploadDir", { infer: true });
   if (!existsSync(uploadDir)) {
     mkdirSync(uploadDir, { recursive: true });
